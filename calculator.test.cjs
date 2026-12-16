@@ -55,3 +55,22 @@ test("supports delete, clear and calculate on the keypad", () => {
     context.calculate();
     assert.equal(display.value, "");
 });
+
+test("keyboard shortcuts use the same controls and preserve button activation", () => {
+    const { display, listeners } = calculator();
+    const keydown = listeners.get("keydown");
+
+    function press(key, fields = {}) {
+        let prevented = false;
+        keydown({ key, preventDefault: () => { prevented = true; }, ...fields });
+        return prevented;
+    }
+
+    for (const key of ["7", "+", "2", "Enter"]) assert.equal(press(key), true);
+    assert.equal(display.value, "9");
+    assert.equal(press("Enter", { target: { tagName: "BUTTON" } }), false);
+    assert.equal(press("c", { ctrlKey: true }), false);
+    assert.equal(display.value, "9");
+    assert.equal(press("Backspace"), true);
+    assert.equal(display.value, "");
+});

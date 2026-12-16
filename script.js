@@ -56,3 +56,17 @@ function calculate() {
         display.value = "Error";
     }
 }
+
+document.addEventListener("keydown", (event) => {
+    if (event.ctrlKey || event.metaKey || event.altKey || event.isComposing) return;
+    const { key } = event;
+    // Let Enter activate a focused button instead of overriding its native behavior.
+    if (key === "Enter" && event.target?.tagName === "BUTTON") return;
+
+    if (/^[0-9.+*/%\-]$/.test(key)) append(key);
+    else if (key === "=" || key === "Enter") calculate();
+    else if (key === "Backspace") del();
+    else if (key === "Escape" || key.toLowerCase() === "c") clearDisplay();
+    else return;
+    event.preventDefault();
+});
