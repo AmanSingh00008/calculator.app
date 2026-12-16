@@ -1,0 +1,57 @@
+const assert = require("node:assert/strict");
+const { readFileSync } = require("node:fs");
+const { test } = require("node:test");
+const vm = require("node:vm");
+const source = readFileSync(__dirname + "/script.js", "utf8");
+
+function calculator() {
+    let value = "";
+    const display = {
+        get value() { return value; },
+        set value(next) { value = String(next); },
+    };
+    const listeners = new Map();
+    const context = vm.createContext({
+        document: {
+            getElementById: () => display,
+            addEventListener: (type, callback) => listeners.set(type, callback),
+        },
+    });
+    vm.runInContext(source, context);
+    return { context, display, listeners };
+}
+
+test("respects precedence and left-to-right evaluation", () => {
+    const { context } = calculator();
+    assert.equal(context.evaluateExpression("3+4*5"), 23);
+    assert.equal(context.evaluateExpression("12/3/2"), 2);
+    assert.equal(context.evaluateExpression("9%4"), 1);
+});
+
+test("supports signs, decimals and scientific notation", () => {
+    const { context } = calculator();
+    assert.equal(context.evaluateExpression("-3*-.5"), 1.5);
+    assert.equal(context.evaluateExpression("1e-7*2"), 2e-7);
+});
+
+test("shows an error for an incomplete or non-finite result and recovers", () => {
+    const { context, display } = calculator();
+    for (const input of ["6+", "2/0", "0/0", "1..2"]) {
+        display.value = input;
+        context.calculate();
+        assert.equal(display.value, "Error");
+        context.append("8");
+        assert.equal(display.value, "8");
+    }
+});
+
+test("supports delete, clear and calculate on the keypad", () => {
+    const { context, display } = calculator();
+    for (const token of "12+35") context.append(token);
+    context.del();
+    context.calculate();
+    assert.equal(display.value, "15");
+    context.clearDisplay();
+    context.calculate();
+    assert.equal(display.value, "");
+});
