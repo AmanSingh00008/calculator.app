@@ -85,3 +85,12 @@ test("starts a fresh expression for a digit after a result but chains an operato
     context.append("4");
     assert.equal(display.value, "4");
 });
+
+test("groups nested and signed parentheses and rejects incomplete groups", () => {
+    const { context } = calculator();
+    assert.equal(context.evaluateExpression("2*(3+(4*2))"), 22);
+    assert.equal(context.evaluateExpression("-(2+3)*4"), -20);
+    for (const input of ["()", "(2+3", "2+3)", "2(3)"]) {
+        assert.throws(() => context.evaluateExpression(input));
+    }
+});

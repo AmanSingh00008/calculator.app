@@ -20,3 +20,5 @@ node --test calculator.test.cjs
 
 Browser smoke check: enter `3 + 4 * 5` and expect `23`, then try `2 / 0` and
 check that the display shows `Error`. Enter a new digit to start again.
+
+Use parentheses on the keypad or keyboard to group operations (for example, `2*(3+4)`).

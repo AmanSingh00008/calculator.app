@@ -19,6 +19,7 @@ function del() {
 }
 
 function evaluateExpression(expression) {
+    if (expression.length > 1000) throw new Error("Expression is too long");
     let index = 0;
     const operations = {
         "+": (a, b) => a + b,
@@ -32,6 +33,12 @@ function evaluateExpression(expression) {
         let sign = 1;
         if (expression[index] === "-" || expression[index] === "+") {
             sign = expression[index++] === "-" ? -1 : 1;
+        }
+        if (expression[index] === "(") {
+            index++;
+            const value = sum();
+            if (expression[index++] !== ")") throw new Error("Expected a closing parenthesis");
+            return sign * value;
         }
         const match = /^(?:\d+(?:\.\d*)?|\.\d+)(?:e[+-]?\d+)?/i.exec(expression.slice(index));
         if (!match) throw new Error("Expected a number");
@@ -49,7 +56,8 @@ function evaluateExpression(expression) {
         return value;
     }
 
-    const result = combine(() => combine(number, "*/%"), "+-");
+    const sum = () => combine(() => combine(number, "*/%"), "+-");
+    const result = sum();
     if (index !== expression.length) throw new Error("Unexpected input");
     return result;
 }
