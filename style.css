@@ -84,3 +84,13 @@ button:focus-visible,
     padding-inline-start: 22px;
     font-size: 14px;
 }
+
+.history-action {
+    min-height: 32px;
+    margin-bottom: 4px;
+    padding-inline: 8px;
+    text-align: left;
+    font-size: 14px;
+    max-width: 100%;
+    overflow-wrap: anywhere;
+}

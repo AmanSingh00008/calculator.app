@@ -14,6 +14,8 @@ function calculator(storage) {
     const nodes = new Map([["display", display], ["result-status", resultStatus]]);
     const makeNode = () => ({
         nodes: [], textContent: "",
+        setAttribute() {},
+        addEventListener(_name, callback) { this.click = callback; },
         append(node) { this.nodes.push(node); },
         replaceChildren() { this.nodes = []; },
     });
@@ -138,8 +140,8 @@ test("shows only the latest eight successful, distinct consecutive calculations"
         context.calculate();
     }
     assert.equal(history.nodes.length, 8);
-    assert.equal(history.nodes[0].textContent, "10+1 = 11");
-    assert.equal(history.nodes.at(-1).textContent, "3+1 = 4");
+    assert.equal(history.nodes[0].nodes[0].textContent, "10+1 = 11");
+    assert.equal(history.nodes.at(-1).nodes[0].textContent, "3+1 = 4");
 });
 
 test("restores validated history across page starts and handles disabled storage", () => {
@@ -153,5 +155,18 @@ test("restores validated history across page starts and handles disabled storage
     data.set(key, JSON.stringify([null, { expression: "1/0", result: "Infinity" }, ...rows]));
     const second = calculator(storage);
     assert.equal(second.history.nodes.length, 1);
-    assert.equal(second.history.nodes[0].textContent, "8/4 = 2");
+    assert.equal(second.history.nodes[0].nodes[0].textContent, "8/4 = 2");
+});
+
+test("reuses a prior expression without inserting a duplicate history entry", () => {
+    const { context, display, history } = calculator();
+    display.value = "3+5";
+    context.calculate();
+    display.value = "4*3";
+    context.calculate();
+    history.nodes[1].nodes[0].click();
+    assert.equal(display.value, "3+5");
+    assert.equal(history.nodes.length, 2);
+    context.append("0");
+    assert.equal(display.value, "3+50");
 });

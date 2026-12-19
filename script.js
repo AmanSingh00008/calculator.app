@@ -39,7 +39,17 @@ function renderHistory() {
     historyList.replaceChildren();
     for (const { expression, result } of recent) {
         const item = document.createElement("li");
-        item.textContent = expression + " = " + result;
+        const reuse = document.createElement("button");
+        reuse.type = "button";
+        reuse.className = "history-action";
+        reuse.textContent = expression + " = " + result;
+        reuse.setAttribute("aria-label", "Reuse expression " + expression);
+        reuse.addEventListener("click", () => {
+            display.value = expression;
+            showingResult = false;
+            resultStatus.textContent = "Expression restored: " + expression;
+        });
+        item.append(reuse);
         historyList.append(item);
     }
 }
