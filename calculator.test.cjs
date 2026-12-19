@@ -67,7 +67,7 @@ test("keyboard shortcuts use the same controls and preserve button activation", 
         return prevented;
     }
 
-    for (const key of ["7", "+", "2", "Enter"]) assert.equal(press(key), true);
+    for (const key of ["(", "7", "+", "2", ")", "Enter"]) assert.equal(press(key), true);
     assert.equal(display.value, "9");
     assert.equal(press("Enter", { target: { tagName: "BUTTON" } }), false);
     assert.equal(press("c", { ctrlKey: true }), false);
@@ -106,4 +106,13 @@ test("announces results and errors through the live output", () => {
     assert.equal(resultStatus.textContent, "Error: check the expression.");
     context.clearDisplay();
     assert.equal(resultStatus.textContent, "");
+});
+
+test("an opening group after a result starts a new calculation", () => {
+    const { context, display } = calculator();
+    for (const token of "1+2") context.append(token);
+    context.calculate();
+    for (const token of "(8-2)/3") context.append(token);
+    context.calculate();
+    assert.equal(display.value, "2");
 });

@@ -4,7 +4,7 @@ const resultStatus = document.getElementById("result-status");
 let showingResult = false;
 
 function append(value) {
-    if (showingResult && /^[0-9.]$/.test(value)) display.value = "";
+    if (showingResult && /^[0-9.(]$/.test(value)) display.value = "";
     showingResult = false;
     display.value = (display.value === "Error" ? "" : display.value) + value;
 }
@@ -82,7 +82,7 @@ document.addEventListener("keydown", (event) => {
     // Let Enter activate a focused button instead of overriding its native behavior.
     if (key === "Enter" && event.target?.tagName === "BUTTON") return;
 
-    if (/^[0-9.+*/%\-]$/.test(key)) append(key);
+    if (/^[0-9.+*/%()\-]$/.test(key)) append(key);
     else if (key === "=" || key === "Enter") calculate();
     else if (key === "Backspace") del();
     else if (key === "Escape" || key.toLowerCase() === "c") clearDisplay();
