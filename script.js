@@ -33,10 +33,12 @@ function writeHistory() {
     }
 }
 const historyList = document.getElementById("history");
+const historyClear = document.getElementById("clear-history");
 renderHistory();
 
 function renderHistory() {
     historyList.replaceChildren();
+    historyClear.disabled = !recent.length;
     for (const { expression, result } of recent) {
         const item = document.createElement("li");
         const reuse = document.createElement("button");
@@ -52,6 +54,13 @@ function renderHistory() {
         item.append(reuse);
         historyList.append(item);
     }
+}
+
+function clearHistory() {
+    recent.length = 0;
+    writeHistory();
+    renderHistory();
+    resultStatus.textContent = "Calculation history cleared.";
 }
 
 function recordCalculation(expression, result) {

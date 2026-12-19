@@ -21,6 +21,7 @@ function calculator(storage) {
     });
     const history = makeNode();
     nodes.set("history", history);
+    nodes.set("clear-history", { disabled: false });
     const listeners = new Map();
     const context = vm.createContext({
         localStorage: storage,
@@ -169,4 +170,16 @@ test("reuses a prior expression without inserting a duplicate history entry", ()
     assert.equal(history.nodes.length, 2);
     context.append("0");
     assert.equal(display.value, "3+50");
+});
+
+test("clearing history leaves the current result intact and persists an empty list", () => {
+    const data = new Map();
+    const storage = { getItem: (key) => data.get(key), setItem: (key, value) => data.set(key, value) };
+    const { context, display, history } = calculator(storage);
+    display.value = "5*5";
+    context.calculate();
+    context.clearHistory();
+    assert.equal(display.value, "25");
+    assert.equal(history.nodes.length, 0);
+    assert.equal(calculator(storage).history.nodes.length, 0);
 });

@@ -22,3 +22,5 @@ Browser smoke check: enter `3 + 4 * 5` and expect `23`, then try `2 / 0` and
 check that the display shows `Error`. Enter a new digit to start again.
 
 Use parentheses on the keypad or keyboard to group operations (for example, `2*(3+4)`).
+
+The eight most recent successful calculations stay in this browser. Pick an entry to reuse its expression or choose **Clear history** to remove all saved entries. The app does not send this history anywhere.
