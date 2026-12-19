@@ -4,7 +4,7 @@ const { test } = require("node:test");
 const vm = require("node:vm");
 const source = readFileSync(__dirname + "/script.js", "utf8");
 
-function calculator() {
+function calculator(storage) {
     let value = "";
     const display = {
         get value() { return value; },
@@ -21,6 +21,7 @@ function calculator() {
     nodes.set("history", history);
     const listeners = new Map();
     const context = vm.createContext({
+        localStorage: storage,
         document: {
             getElementById: (id) => nodes.get(id),
             createElement: makeNode,
@@ -139,4 +140,18 @@ test("shows only the latest eight successful, distinct consecutive calculations"
     assert.equal(history.nodes.length, 8);
     assert.equal(history.nodes[0].textContent, "10+1 = 11");
     assert.equal(history.nodes.at(-1).textContent, "3+1 = 4");
+});
+
+test("restores validated history across page starts and handles disabled storage", () => {
+    const data = new Map();
+    const storage = { getItem: (key) => data.get(key), setItem: (key, value) => data.set(key, value) };
+    const first = calculator(storage);
+    first.display.value = "8/4";
+    first.context.calculate();
+    const key = [...data.keys()][0];
+    const rows = JSON.parse(data.get(key));
+    data.set(key, JSON.stringify([null, { expression: "1/0", result: "Infinity" }, ...rows]));
+    const second = calculator(storage);
+    assert.equal(second.history.nodes.length, 1);
+    assert.equal(second.history.nodes[0].textContent, "8/4 = 2");
 });

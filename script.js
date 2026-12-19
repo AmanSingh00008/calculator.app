@@ -2,9 +2,38 @@ const display = document.getElementById("display");
 const resultStatus = document.getElementById("result-status");
 
 let showingResult = false;
-const recent = [];
-const historyList = document.getElementById("history");
 const HISTORY_LIMIT = 8;
+const historyKey = "calculator:history:v1";
+const recent = readHistory();
+
+function readHistory() {
+    try {
+        const saved = JSON.parse(localStorage.getItem(historyKey));
+        if (!Array.isArray(saved)) return [];
+        return saved.slice(0, HISTORY_LIMIT).filter((entry) => {
+            if (!entry || typeof entry.expression !== "string" || typeof entry.result !== "string" ||
+                entry.expression.length > 1000) return false;
+            try {
+                return String(evaluateExpression(entry.expression)) === entry.result &&
+                    entry.expression !== entry.result;
+            } catch {
+                return false;
+            }
+        });
+    } catch {
+        return [];
+    }
+}
+
+function writeHistory() {
+    try {
+        localStorage.setItem(historyKey, JSON.stringify(recent));
+    } catch {
+        // History stays usable in memory when browser storage is unavailable.
+    }
+}
+const historyList = document.getElementById("history");
+renderHistory();
 
 function renderHistory() {
     historyList.replaceChildren();
@@ -19,6 +48,7 @@ function recordCalculation(expression, result) {
     if (expression === result || recent[0]?.expression === expression) return;
     recent.unshift({ expression, result });
     recent.length = Math.min(recent.length, HISTORY_LIMIT);
+    writeHistory();
     renderHistory();
 }
 
