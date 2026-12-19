@@ -74,3 +74,14 @@ test("keyboard shortcuts use the same controls and preserve button activation", 
     assert.equal(press("Backspace"), true);
     assert.equal(display.value, "");
 });
+
+test("starts a fresh expression for a digit after a result but chains an operator", () => {
+    const { context, display } = calculator();
+    for (const token of "9-3") context.append(token);
+    context.calculate();
+    for (const token of "*2") context.append(token);
+    context.calculate();
+    assert.equal(display.value, "12");
+    context.append("4");
+    assert.equal(display.value, "4");
+});

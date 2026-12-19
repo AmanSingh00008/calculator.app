@@ -1,14 +1,20 @@
 const display = document.getElementById("display");
 
+let showingResult = false;
+
 function append(value) {
+    if (showingResult && /^[0-9.]$/.test(value)) display.value = "";
+    showingResult = false;
     display.value = (display.value === "Error" ? "" : display.value) + value;
 }
 
 function clearDisplay() {
+    showingResult = false;
     display.value = "";
 }
 
 function del() {
+    showingResult = false;
     display.value = display.value === "Error" ? "" : display.value.slice(0, -1);
 }
 
@@ -52,6 +58,7 @@ function calculate() {
     if (!display.value) return;
     try {
         display.value = String(evaluateExpression(display.value));
+        showingResult = true;
     } catch {
         display.value = "Error";
     }
