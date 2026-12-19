@@ -2,6 +2,25 @@ const display = document.getElementById("display");
 const resultStatus = document.getElementById("result-status");
 
 let showingResult = false;
+const recent = [];
+const historyList = document.getElementById("history");
+const HISTORY_LIMIT = 8;
+
+function renderHistory() {
+    historyList.replaceChildren();
+    for (const { expression, result } of recent) {
+        const item = document.createElement("li");
+        item.textContent = expression + " = " + result;
+        historyList.append(item);
+    }
+}
+
+function recordCalculation(expression, result) {
+    if (expression === result || recent[0]?.expression === expression) return;
+    recent.unshift({ expression, result });
+    recent.length = Math.min(recent.length, HISTORY_LIMIT);
+    renderHistory();
+}
 
 function append(value) {
     if (showingResult && /^[0-9.(]$/.test(value)) display.value = "";
@@ -67,7 +86,9 @@ function evaluateExpression(expression) {
 function calculate() {
     if (!display.value) return;
     try {
-        display.value = String(evaluateExpression(display.value));
+        const expression = display.value;
+        display.value = String(evaluateExpression(expression));
+        recordCalculation(expression, display.value);
         showingResult = true;
         resultStatus.textContent = "Result: " + display.value;
     } catch {

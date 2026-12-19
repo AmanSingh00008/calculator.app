@@ -11,15 +11,24 @@ function calculator() {
         set value(next) { value = String(next); },
     };
     const resultStatus = { textContent: "" };
+    const nodes = new Map([["display", display], ["result-status", resultStatus]]);
+    const makeNode = () => ({
+        nodes: [], textContent: "",
+        append(node) { this.nodes.push(node); },
+        replaceChildren() { this.nodes = []; },
+    });
+    const history = makeNode();
+    nodes.set("history", history);
     const listeners = new Map();
     const context = vm.createContext({
         document: {
-            getElementById: (id) => id === "display" ? display : resultStatus,
+            getElementById: (id) => nodes.get(id),
+            createElement: makeNode,
             addEventListener: (type, callback) => listeners.set(type, callback),
         },
     });
     vm.runInContext(source, context);
-    return { context, display, listeners, resultStatus };
+    return { context, display, listeners, resultStatus, history };
 }
 
 test("respects precedence and left-to-right evaluation", () => {
@@ -115,4 +124,19 @@ test("an opening group after a result starts a new calculation", () => {
     for (const token of "(8-2)/3") context.append(token);
     context.calculate();
     assert.equal(display.value, "2");
+});
+
+test("shows only the latest eight successful, distinct consecutive calculations", () => {
+    const { context, display, history } = calculator();
+    for (let i = 1; i <= 10; i++) {
+        display.value = `${i}+1`;
+        context.calculate();
+    }
+    for (const expression of ["10+1", "11", "2/0"]) {
+        display.value = expression;
+        context.calculate();
+    }
+    assert.equal(history.nodes.length, 8);
+    assert.equal(history.nodes[0].textContent, "10+1 = 11");
+    assert.equal(history.nodes.at(-1).textContent, "3+1 = 4");
 });

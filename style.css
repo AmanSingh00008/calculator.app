@@ -71,3 +71,16 @@ button:focus-visible,
     clip-path: inset(50%);
     white-space: nowrap;
 }
+
+.calculator section {
+    color: #fff;
+    margin-top: 16px;
+}
+.calculator section h2 {
+    font-size: 16px;
+}
+#history {
+    overflow-wrap: anywhere;
+    padding-inline-start: 22px;
+    font-size: 14px;
+}
