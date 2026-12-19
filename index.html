@@ -10,6 +10,8 @@
   <main class="calculator" aria-label="Calculator">
     <input type="text" id="display" aria-label="Calculator display" readonly />
 
+    <output id="result-status" class="sr-only" aria-live="polite"></output>
+
     <div class="buttons">
       <button aria-label="Clear" onclick="clearDisplay()">C</button>
       <button aria-label="Delete last character" onclick="del()">DEL</button>

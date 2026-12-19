@@ -10,15 +10,16 @@ function calculator() {
         get value() { return value; },
         set value(next) { value = String(next); },
     };
+    const resultStatus = { textContent: "" };
     const listeners = new Map();
     const context = vm.createContext({
         document: {
-            getElementById: () => display,
+            getElementById: (id) => id === "display" ? display : resultStatus,
             addEventListener: (type, callback) => listeners.set(type, callback),
         },
     });
     vm.runInContext(source, context);
-    return { context, display, listeners };
+    return { context, display, listeners, resultStatus };
 }
 
 test("respects precedence and left-to-right evaluation", () => {
@@ -93,4 +94,16 @@ test("groups nested and signed parentheses and rejects incomplete groups", () =>
     for (const input of ["()", "(2+3", "2+3)", "2(3)"]) {
         assert.throws(() => context.evaluateExpression(input));
     }
+});
+
+test("announces results and errors through the live output", () => {
+    const { context, display, resultStatus } = calculator();
+    display.value = "3+4";
+    context.calculate();
+    assert.equal(resultStatus.textContent, "Result: 7");
+    display.value = "2/0";
+    context.calculate();
+    assert.equal(resultStatus.textContent, "Error: check the expression.");
+    context.clearDisplay();
+    assert.equal(resultStatus.textContent, "");
 });

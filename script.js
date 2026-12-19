@@ -1,4 +1,5 @@
 const display = document.getElementById("display");
+const resultStatus = document.getElementById("result-status");
 
 let showingResult = false;
 
@@ -11,6 +12,7 @@ function append(value) {
 function clearDisplay() {
     showingResult = false;
     display.value = "";
+    resultStatus.textContent = "";
 }
 
 function del() {
@@ -67,8 +69,10 @@ function calculate() {
     try {
         display.value = String(evaluateExpression(display.value));
         showingResult = true;
+        resultStatus.textContent = "Result: " + display.value;
     } catch {
         display.value = "Error";
+        resultStatus.textContent = "Error: check the expression.";
     }
 }
 
