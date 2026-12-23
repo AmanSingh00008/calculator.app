@@ -69,6 +69,8 @@ function clearHistory() {
 
 function recordCalculation(expression, result) {
     if (expression === result || recent[0]?.expression === expression) return;
+    const previous = recent.findIndex(entry => entry.expression === expression);
+    if (previous !== -1) recent.splice(previous, 1);
     recent.unshift({ expression, result });
     recent.length = Math.min(recent.length, HISTORY_LIMIT);
     writeHistory();

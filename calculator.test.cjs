@@ -202,3 +202,13 @@ test("loads eight distinct valid history entries even after malformed records", 
     assert.equal(history.nodes.length, 8);
     assert.equal(history.nodes.at(-1).nodes[0].textContent, "8+1 = 9");
 });
+
+test("recalculating an older expression moves it to the top without duplication", () => {
+    const { context, display, history } = calculator();
+    for (const value of ["1+2", "2+3", "1+2"]) {
+        display.value = value;
+        context.calculate();
+    }
+    assert.equal(history.nodes.length, 2);
+    assert.equal(history.nodes[0].nodes[0].textContent, "1+2 = 3");
+});
