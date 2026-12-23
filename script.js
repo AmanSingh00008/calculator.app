@@ -3,6 +3,7 @@ const resultStatus = document.getElementById("result-status");
 
 let showingResult = false;
 const HISTORY_LIMIT = 8;
+const MAX_EXPRESSION_LENGTH = 1000;
 const historyKey = "calculator:history:v1";
 const recent = readHistory();
 
@@ -12,7 +13,7 @@ function readHistory() {
         if (!Array.isArray(saved)) return [];
         return saved.slice(0, HISTORY_LIMIT).filter((entry) => {
             if (!entry || typeof entry.expression !== "string" || typeof entry.result !== "string" ||
-                entry.expression.length > 1000) return false;
+                entry.expression.length > MAX_EXPRESSION_LENGTH) return false;
             try {
                 return String(evaluateExpression(entry.expression)) === entry.result &&
                     entry.expression !== entry.result;
@@ -72,9 +73,14 @@ function recordCalculation(expression, result) {
 }
 
 function append(value) {
-    if (showingResult && /^[0-9.(]$/.test(value)) display.value = "";
+    const fresh = (showingResult && /^[0-9.(]$/.test(value)) || display.value === "Error";
+    const next = (fresh ? "" : display.value) + value;
+    if (next.length > MAX_EXPRESSION_LENGTH) {
+        resultStatus.textContent = "Expression is too long.";
+        return;
+    }
     showingResult = false;
-    display.value = (display.value === "Error" ? "" : display.value) + value;
+    display.value = next;
 }
 
 function clearDisplay() {
@@ -89,7 +95,7 @@ function del() {
 }
 
 function evaluateExpression(expression) {
-    if (expression.length > 1000) throw new Error("Expression is too long");
+    if (expression.length > MAX_EXPRESSION_LENGTH) throw new Error("Expression is too long");
     let index = 0;
     const operations = {
         "+": (a, b) => a + b,

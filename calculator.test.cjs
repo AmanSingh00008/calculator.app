@@ -183,3 +183,14 @@ test("clearing history leaves the current result intact and persists an empty li
     assert.equal(history.nodes.length, 0);
     assert.equal(calculator(storage).history.nodes.length, 0);
 });
+
+test("the keypad enforces the parser's expression limit without truncation", () => {
+    const { context, display, resultStatus } = calculator();
+    display.value = "1".repeat(1000);
+    context.append("2");
+    assert.equal(display.value, "1".repeat(1000));
+    assert.equal(resultStatus.textContent, "Expression is too long.");
+    context.del();
+    context.append("2");
+    assert.equal(display.value.length, 1000);
+});
