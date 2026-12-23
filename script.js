@@ -56,6 +56,19 @@ function renderHistory() {
             resultStatus.textContent = "Expression restored: " + expression;
         });
         item.append(reuse);
+        const remove = document.createElement("button");
+        remove.type = "button";
+        remove.textContent = "Remove";
+        remove.setAttribute("aria-label", "Remove calculation " + expression);
+        remove.addEventListener("click", () => {
+            const index = recent.findIndex(entry => entry.expression === expression);
+            if (index === -1) return;
+            recent.splice(index, 1);
+            writeHistory();
+            renderHistory();
+            resultStatus.textContent = "Calculation removed.";
+        });
+        item.append(remove);
         historyList.append(item);
     }
 }

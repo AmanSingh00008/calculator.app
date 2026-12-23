@@ -212,3 +212,14 @@ test("recalculating an older expression moves it to the top without duplication"
     assert.equal(history.nodes.length, 2);
     assert.equal(history.nodes[0].nodes[0].textContent, "1+2 = 3");
 });
+
+test("removes one calculation and persists the remaining history", () => {
+    const data = new Map();
+    const storage = { getItem: key => data.get(key), setItem: (key, value) => data.set(key, value) };
+    const { context, display, history } = calculator(storage);
+    for (const value of ["1+2", "2+3"]) { display.value = value; context.calculate(); }
+    history.nodes[0].nodes[1].click();
+    assert.equal(display.value, "5");
+    assert.equal(history.nodes.length, 1);
+    assert.equal(calculator(storage).history.nodes[0].nodes[0].textContent, "1+2 = 3");
+});
