@@ -139,7 +139,9 @@ function evaluateExpression(expression) {
         const match = /^(?:\d+(?:\.\d*)?|\.\d+)(?:e[+-]?\d+)?/i.exec(expression.slice(index));
         if (!match) throw new Error("Expected a number");
         index += match[0].length;
-        return sign * Number(match[0]);
+        const value = sign * Number(match[0]);
+        if (!Number.isFinite(value)) throw new Error("Operand is not finite");
+        return value;
     }
 
     function combine(readOperand, operators) {

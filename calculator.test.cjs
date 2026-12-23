@@ -231,3 +231,9 @@ test("editing clears the old result or error announcement", () => {
     display.value = "1/0"; context.calculate(); context.del();
     assert.equal(resultStatus.textContent, "");
 });
+
+test("rejects overflowing operands rather than silently using infinity", () => {
+    const { context } = calculator();
+    assert.throws(() => context.evaluateExpression("1e999"));
+    assert.throws(() => context.evaluateExpression("1/1e999"));
+});
