@@ -11,16 +11,19 @@ function readHistory() {
     try {
         const saved = JSON.parse(localStorage.getItem(historyKey));
         if (!Array.isArray(saved)) return [];
-        return saved.slice(0, HISTORY_LIMIT).filter((entry) => {
+        const seen = new Set();
+        return saved.filter((entry) => {
             if (!entry || typeof entry.expression !== "string" || typeof entry.result !== "string" ||
                 entry.expression.length > MAX_EXPRESSION_LENGTH) return false;
             try {
-                return String(evaluateExpression(entry.expression)) === entry.result &&
-                    entry.expression !== entry.result;
+                if (seen.has(entry.expression) || String(evaluateExpression(entry.expression)) !== entry.result ||
+                    entry.expression === entry.result) return false;
+                seen.add(entry.expression);
+                return true;
             } catch {
                 return false;
             }
-        });
+        }).slice(0, HISTORY_LIMIT);
     } catch {
         return [];
     }

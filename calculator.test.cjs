@@ -194,3 +194,11 @@ test("the keypad enforces the parser's expression limit without truncation", () 
     context.append("2");
     assert.equal(display.value.length, 1000);
 });
+
+test("loads eight distinct valid history entries even after malformed records", () => {
+    const rows = [null, ...Array.from({length: 10}, (_, i) => ({ expression: (i + 1) + "+1", result: String(i + 2) }))];
+    rows.splice(2, 0, rows[1]);
+    const { history } = calculator({ getItem: () => JSON.stringify(rows) });
+    assert.equal(history.nodes.length, 8);
+    assert.equal(history.nodes.at(-1).nodes[0].textContent, "8+1 = 9");
+});
