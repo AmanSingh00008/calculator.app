@@ -223,3 +223,11 @@ test("removes one calculation and persists the remaining history", () => {
     assert.equal(history.nodes.length, 1);
     assert.equal(calculator(storage).history.nodes[0].nodes[0].textContent, "1+2 = 3");
 });
+
+test("editing clears the old result or error announcement", () => {
+    const { context, display, resultStatus } = calculator();
+    display.value = "2+2"; context.calculate(); context.append("+");
+    assert.equal(resultStatus.textContent, "");
+    display.value = "1/0"; context.calculate(); context.del();
+    assert.equal(resultStatus.textContent, "");
+});

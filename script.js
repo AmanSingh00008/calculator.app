@@ -99,6 +99,7 @@ function append(value) {
     }
     showingResult = false;
     display.value = next;
+    resultStatus.textContent = "";
 }
 
 function clearDisplay() {
@@ -110,6 +111,7 @@ function clearDisplay() {
 function del() {
     showingResult = false;
     display.value = display.value === "Error" ? "" : display.value.slice(0, -1);
+    resultStatus.textContent = "";
 }
 
 function evaluateExpression(expression) {
