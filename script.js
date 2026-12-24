@@ -102,6 +102,28 @@ function append(value) {
     resultStatus.textContent = "";
 }
 
+function pasteExpression(event) {
+    if (event.target !== display) return;
+    const raw = event.clipboardData?.getData("text/plain") ?? "";
+    event.preventDefault();
+    // Accept common calculator notation; reject unrelated clipboard text.
+    const value = raw.trim().replace(/×/g, "*").replace(/÷/g, "/").replace(/−/g, "-");
+    if (!value || value.length > MAX_EXPRESSION_LENGTH || !/^[0-9.eE+*/%()\-\s]+$/.test(value)) {
+        resultStatus.textContent = "Clipboard does not contain a valid expression.";
+        return;
+    }
+    const normalized = value.replace(/\s+/g, "");
+    // Reject whitespace between two numeric fragments instead of silently joining them.
+    if (/[0-9.eE]\s+[0-9.eE]/.test(value)) {
+        resultStatus.textContent = "Clipboard does not contain a valid expression.";
+        return;
+    }
+    display.value = normalized;
+    showingResult = false;
+    resultStatus.textContent = "Expression pasted.";
+}
+document.addEventListener("paste", pasteExpression);
+
 async function copyDisplay() {
     if (!display.value || display.value === "Error") {
         resultStatus.textContent = "Nothing to copy.";
