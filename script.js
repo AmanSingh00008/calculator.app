@@ -108,7 +108,7 @@ function pasteExpression(event) {
     event.preventDefault();
     // Accept common calculator notation; reject unrelated clipboard text.
     const value = raw.trim().replace(/×/g, "*").replace(/÷/g, "/").replace(/−/g, "-");
-    if (!value || value.length > MAX_EXPRESSION_LENGTH || !/^[0-9.eE+*/%()\-\s]+$/.test(value)) {
+    if (!value || value.length > MAX_EXPRESSION_LENGTH || !/^[0-9.eE+*/%^()\-\s]+$/.test(value)) {
         resultStatus.textContent = "Clipboard does not contain a valid expression.";
         return;
     }
@@ -162,22 +162,32 @@ function evaluateExpression(expression) {
     };
 
     function number() {
-        let sign = 1;
-        while (expression[index] === "-" || expression[index] === "+") {
-            if (expression[index++] === "-") sign *= -1;
-        }
         if (expression[index] === "(") {
             index++;
             const value = sum();
             if (expression[index++] !== ")") throw new Error("Expected a closing parenthesis");
-            return sign * value;
+            return value;
         }
         const match = /^(?:\d+(?:\.\d*)?|\.\d+)(?:e[+-]?\d+)?/i.exec(expression.slice(index));
         if (!match) throw new Error("Expected a number");
         index += match[0].length;
-        const value = sign * Number(match[0]);
+        const value = Number(match[0]);
         if (!Number.isFinite(value)) throw new Error("Operand is not finite");
         return value;
+    }
+
+    function unary() {
+        let sign = 1;
+        while (expression[index] === "-" || expression[index] === "+") {
+            if (expression[index++] === "-") sign *= -1;
+        }
+        let value = number();
+        if (expression[index] === "^") {
+            index++;
+            value = value ** unary();
+        }
+        if (!Number.isFinite(value)) throw new Error("Operand is not finite");
+        return sign * value;
     }
 
     function combine(readOperand, operators) {
@@ -190,7 +200,7 @@ function evaluateExpression(expression) {
         return value;
     }
 
-    const sum = () => combine(() => combine(number, "*/%"), "+-");
+    const sum = () => combine(() => combine(unary, "*/%"), "+-");
     const result = sum();
     if (index !== expression.length) throw new Error("Unexpected input");
     return result;
@@ -216,7 +226,7 @@ document.addEventListener("keydown", (event) => {
     // Let Enter activate a focused button instead of overriding its native behavior.
     if (key === "Enter" && event.target?.tagName === "BUTTON") return;
 
-    if (/^[0-9.+*/%()\-]$/.test(key)) append(key);
+    if (/^[0-9.+*/%^()\-]$/.test(key)) append(key);
     else if (key.toLowerCase() === "e") append("e");
     else if (key === "=" || key === "Enter") calculate();
     else if (key === "Backspace") del();
