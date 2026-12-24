@@ -2,6 +2,7 @@ const display = document.getElementById("display");
 const resultStatus = document.getElementById("result-status");
 
 let showingResult = false;
+let copySequence = 0;
 const HISTORY_LIMIT = 8;
 const MAX_EXPRESSION_LENGTH = 1000;
 const historyKey = "calculator:history:v1";
@@ -130,11 +131,12 @@ async function copyDisplay() {
         return;
     }
     const value = display.value;
+    const sequence = ++copySequence;
     try {
         await navigator.clipboard.writeText(value);
-        resultStatus.textContent = "Copied: " + value;
+        if (sequence === copySequence && display.value === value) resultStatus.textContent = "Copied: " + value;
     } catch {
-        resultStatus.textContent = "Clipboard unavailable. Select and copy the display manually.";
+        if (sequence === copySequence && display.value === value) resultStatus.textContent = "Clipboard unavailable. Select and copy the display manually.";
     }
 }
 
