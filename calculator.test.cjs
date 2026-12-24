@@ -242,3 +242,5 @@ test("supports chained unary signs, including after an operator", () => {
  const {context}=calculator();
  assert.equal(context.evaluateExpression("--2"),2); assert.equal(context.evaluateExpression("2*--3"),6); assert.equal(context.evaluateExpression("2---3"),-1); assert.throws(()=>context.evaluateExpression("2*--"));
 });
+
+test("enters scientific exponents with the same keyboard handler",()=>{ const {display,listeners}=calculator(); for(const key of ["1","E","-","3","Enter"]) listeners.get("keydown")({key,preventDefault(){}}); assert.equal(display.value,"0.001"); });

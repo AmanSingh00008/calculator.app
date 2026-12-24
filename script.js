@@ -181,6 +181,7 @@ document.addEventListener("keydown", (event) => {
     if (key === "Enter" && event.target?.tagName === "BUTTON") return;
 
     if (/^[0-9.+*/%()\-]$/.test(key)) append(key);
+    else if (key.toLowerCase() === "e") append("e");
     else if (key === "=" || key === "Enter") calculate();
     else if (key === "Backspace") del();
     else if (key === "Escape" || key.toLowerCase() === "c") clearDisplay();
