@@ -102,6 +102,20 @@ function append(value) {
     resultStatus.textContent = "";
 }
 
+async function copyDisplay() {
+    if (!display.value || display.value === "Error") {
+        resultStatus.textContent = "Nothing to copy.";
+        return;
+    }
+    const value = display.value;
+    try {
+        await navigator.clipboard.writeText(value);
+        resultStatus.textContent = "Copied: " + value;
+    } catch {
+        resultStatus.textContent = "Clipboard unavailable. Select and copy the display manually.";
+    }
+}
+
 function clearDisplay() {
     showingResult = false;
     display.value = "";

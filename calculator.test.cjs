@@ -4,7 +4,7 @@ const { test } = require("node:test");
 const vm = require("node:vm");
 const source = readFileSync(__dirname + "/script.js", "utf8");
 
-function calculator(storage) {
+function calculator(storage, clipboard) {
     let value = "";
     const display = {
         get value() { return value; },
@@ -25,6 +25,7 @@ function calculator(storage) {
     const listeners = new Map();
     const context = vm.createContext({
         localStorage: storage,
+        navigator: { clipboard },
         document: {
             getElementById: (id) => nodes.get(id),
             createElement: makeNode,
@@ -244,3 +245,5 @@ test("supports chained unary signs, including after an operator", () => {
 });
 
 test("enters scientific exponents with the same keyboard handler",()=>{ const {display,listeners}=calculator(); for(const key of ["1","E","-","3","Enter"]) listeners.get("keydown")({key,preventDefault(){}}); assert.equal(display.value,"0.001"); });
+
+test("copies current display and handles clipboard failures",async()=>{let copied;const {context,display,resultStatus}=calculator(null,{writeText:async v=>{copied=v;}});display.value="42";await context.copyDisplay();assert.equal(copied,"42");assert.equal(resultStatus.textContent,"Copied: 42"); display.value="Error";await context.copyDisplay();assert.equal(resultStatus.textContent,"Nothing to copy.");const other=calculator();other.display.value="2";await other.context.copyDisplay();assert.match(other.resultStatus.textContent,/Clipboard unavailable/);});
