@@ -237,3 +237,8 @@ test("rejects overflowing operands rather than silently using infinity", () => {
     assert.throws(() => context.evaluateExpression("1e999"));
     assert.throws(() => context.evaluateExpression("1/1e999"));
 });
+
+test("supports chained unary signs, including after an operator", () => {
+ const {context}=calculator();
+ assert.equal(context.evaluateExpression("--2"),2); assert.equal(context.evaluateExpression("2*--3"),6); assert.equal(context.evaluateExpression("2---3"),-1); assert.throws(()=>context.evaluateExpression("2*--"));
+});

@@ -127,8 +127,8 @@ function evaluateExpression(expression) {
 
     function number() {
         let sign = 1;
-        if (expression[index] === "-" || expression[index] === "+") {
-            sign = expression[index++] === "-" ? -1 : 1;
+        while (expression[index] === "-" || expression[index] === "+") {
+            if (expression[index++] === "-") sign *= -1;
         }
         if (expression[index] === "(") {
             index++;
