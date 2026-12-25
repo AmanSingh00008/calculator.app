@@ -6,7 +6,9 @@ const source = readFileSync(__dirname + "/script.js", "utf8");
 
 function calculator(storage, clipboard) {
     let value = "";
+    let focused = null;
     const display = {
+        focus() { focused = this; },
         get value() { return value; },
         set value(next) { value = String(next); },
     };
@@ -14,6 +16,9 @@ function calculator(storage, clipboard) {
     const nodes = new Map([["display", display], ["result-status", resultStatus]]);
     const makeNode = () => ({
         nodes: [], textContent: "",
+        get children() { return this.nodes; },
+        get lastElementChild() { return this.nodes.at(-1); },
+        focus() { focused = this; },
         setAttribute() {},
         addEventListener(_name, callback) { this.click = callback; },
         append(node) { this.nodes.push(node); },
@@ -33,7 +38,7 @@ function calculator(storage, clipboard) {
         },
     });
     vm.runInContext(source, context);
-    return { context, display, listeners, resultStatus, history };
+    return { context, display, listeners, resultStatus, history, focused: () => focused };
 }
 
 test("respects precedence and left-to-right evaluation", () => {
@@ -258,3 +263,26 @@ test("stale clipboard feedback is cancelled even when the same number is recalcu
 
 test("memory adds and subtracts expressions, recalls without changing history, and clears independently",()=>{const {context,display,history,resultStatus}=calculator();display.value="4*3";context.changeMemory(1);assert.equal(display.value,"4*3");display.value="2+1";context.changeMemory(-1);context.clearDisplay();context.recallMemory();assert.equal(display.value,"9");assert.equal(history.nodes.length,0);assert.equal(resultStatus.textContent,"Memory recalled: 9");context.append("*");context.append("2");context.calculate();assert.equal(display.value,"18");context.clearMemory();assert.equal(display.value,"18");context.recallMemory();assert.equal(display.value,"0");});
 test("invalid operands and overflow cannot corrupt calculator memory",()=>{const {context,display,resultStatus}=calculator();display.value="1e308";context.changeMemory(1);context.changeMemory(1);assert.match(resultStatus.textContent,/Memory unchanged/);display.value="1/0";context.changeMemory(-1);context.recallMemory();assert.equal(display.value,"1e+308");context.append("2");assert.equal(display.value,"2");});
+
+
+test("history reuse returns keyboard focus to display", () => {
+    const ui = calculator();
+    ui.display.value = "2+3"; ui.context.calculate();
+    ui.history.nodes[0].nodes[0].click();
+    assert.equal(ui.focused(), ui.display);
+    ui.listeners.get("keydown")({key:"Enter",target:ui.display,preventDefault(){}});
+    assert.equal(ui.display.value, "5");
+});
+
+test("history removal keeps focus on remaining removal button or display", () => {
+    const ui = calculator();
+    for (const expression of ["2+3","4+5"]) { ui.display.value=expression; ui.context.calculate(); }
+    ui.history.nodes[0].nodes[1].click();
+    assert.equal(ui.focused(), ui.history.nodes[0].nodes[1]);
+    ui.history.nodes[0].nodes[1].click();
+    assert.equal(ui.focused(), ui.display);
+});
+test("clearing history restores focus to the display", () => {
+    const ui = calculator(); ui.display.value="2+3"; ui.context.calculate(); ui.context.clearHistory();
+    assert.equal(ui.focused(), ui.display);
+});

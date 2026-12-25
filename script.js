@@ -57,6 +57,7 @@ function renderHistory() {
             display.value = expression;
             showingResult = false;
             resultStatus.textContent = "Expression restored: " + expression;
+            display.focus();
         });
         item.append(reuse);
         const remove = document.createElement("button");
@@ -70,6 +71,9 @@ function renderHistory() {
             recent.splice(index, 1);
             writeHistory();
             renderHistory();
+            const nextItem = historyList.children[Math.min(index, recent.length - 1)];
+            if (nextItem) nextItem.lastElementChild.focus();
+            else display.focus();
             resultStatus.textContent = "Calculation removed.";
         });
         item.append(remove);
@@ -82,6 +86,7 @@ function clearHistory() {
     recent.length = 0;
     writeHistory();
     renderHistory();
+    display.focus();
     resultStatus.textContent = "Calculation history cleared.";
 }
 
