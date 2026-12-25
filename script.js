@@ -275,4 +275,7 @@ document.addEventListener("keydown", (event) => {
     else if (key === "Escape" || key.toLowerCase() === "c") clearDisplay();
     else return;
     event.preventDefault();
+    // After a calculator shortcut, subsequent Enter should calculate rather than
+    // activate the unrelated button that happened to have keyboard focus.
+    if (event.target?.tagName === "BUTTON") display.focus();
 });

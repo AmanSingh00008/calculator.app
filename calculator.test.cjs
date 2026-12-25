@@ -286,3 +286,16 @@ test("clearing history restores focus to the display", () => {
     const ui = calculator(); ui.display.value="2+3"; ui.context.calculate(); ui.context.clearHistory();
     assert.equal(ui.focused(), ui.display);
 });
+
+test("recognized shortcuts move button focus to the expression, preserving native Enter", () => {
+    const ui = calculator(); const press=ui.listeners.get("keydown");
+    let prevented=false;
+    press({key:"Enter",target:{tagName:"BUTTON"},preventDefault(){prevented=true;}});
+    assert.equal(prevented,false); assert.equal(ui.focused(),null);
+    press({key:"2",target:{tagName:"BUTTON"},preventDefault(){prevented=true;}});
+    assert.equal(prevented,true); assert.equal(ui.focused(),ui.display);
+    press({key:"+",target:ui.display,preventDefault(){}});
+    press({key:"3",target:ui.display,preventDefault(){}});
+    press({key:"Enter",target:ui.display,preventDefault(){}});
+    assert.equal(ui.display.value,"5");
+});
