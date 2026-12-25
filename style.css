@@ -94,3 +94,12 @@ button:focus-visible,
     max-width: 100%;
     overflow-wrap: anywhere;
 }
+
+.result-status {
+    display: block;
+    min-height: 2.5rem;
+    padding: .5rem 0;
+    font-size: .85rem;
+    color: #fff;
+    overflow-wrap: anywhere;
+}

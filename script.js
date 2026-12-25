@@ -3,6 +3,7 @@ const resultStatus = document.getElementById("result-status");
 
 let showingResult = false;
 let copySequence = 0;
+let memory = 0;
 const HISTORY_LIMIT = 8;
 const MAX_EXPRESSION_LENGTH = 1000;
 const historyKey = "calculator:history:v1";
@@ -213,6 +214,32 @@ function evaluateExpression(expression) {
     const result = sum();
     if (index !== expression.length) throw new Error("Unexpected input");
     return result;
+}
+
+function changeMemory(direction) {
+    copySequence++;
+    try {
+        if (!display.value) throw new Error("Empty display");
+        const next = memory + direction * evaluateExpression(display.value);
+        if (!Number.isFinite(next)) throw new Error("Non-finite memory");
+        memory = next;
+        resultStatus.textContent = "Memory: " + memory;
+    } catch {
+        resultStatus.textContent = "Memory unchanged: check the expression.";
+    }
+}
+
+function recallMemory() {
+    copySequence++;
+    display.value = String(memory);
+    showingResult = true;
+    resultStatus.textContent = "Memory recalled: " + memory;
+}
+
+function clearMemory() {
+    copySequence++;
+    memory = 0;
+    resultStatus.textContent = "Memory cleared.";
 }
 
 function calculate() {

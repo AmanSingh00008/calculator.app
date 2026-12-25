@@ -25,3 +25,5 @@ check that the display shows `Error`. Enter a new digit to start again.
 Use parentheses on the keypad or keyboard to group operations (for example, `2*(3+4)`).
 
 The eight most recent successful calculations stay in this browser. Pick an entry to reuse its expression or choose **Clear history** to remove all saved entries. The app does not send this history anywhere.
+
+Use M+ and M- to add or subtract the value of the displayed expression from memory. MR recalls that value; MC clears memory without changing the display. Memory is independent from calculation history and lasts only for the open page.

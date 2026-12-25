@@ -11,9 +11,13 @@
     <input type="text" id="display" aria-label="Calculator display" title="Paste an expression here" readonly />
 
     <button type="button" onclick="copyDisplay()">Copy display</button>
-    <output id="result-status" class="sr-only" aria-live="polite"></output>
+    <output id="result-status" class="result-status" aria-live="polite"></output>
 
-    <div class="buttons">
+    <div class="buttons" aria-label="Calculator keypad">
+      <button type="button" aria-label="Clear memory" onclick="clearMemory()">MC</button>
+      <button type="button" aria-label="Recall memory" onclick="recallMemory()">MR</button>
+      <button type="button" aria-label="Add expression to memory" onclick="changeMemory(1)">M+</button>
+      <button type="button" aria-label="Subtract expression from memory" onclick="changeMemory(-1)">M-</button>
       <button aria-label="Clear" onclick="clearDisplay()">C</button>
       <button aria-label="Delete last character" onclick="del()">DEL</button>
       <button aria-label="Remainder" onclick="append('%')">%</button>
