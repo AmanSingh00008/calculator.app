@@ -52,6 +52,7 @@ function renderHistory() {
         reuse.textContent = expression + " = " + result;
         reuse.setAttribute("aria-label", "Reuse expression " + expression);
         reuse.addEventListener("click", () => {
+            copySequence++;
             display.value = expression;
             showingResult = false;
             resultStatus.textContent = "Expression restored: " + expression;
@@ -64,6 +65,7 @@ function renderHistory() {
         remove.addEventListener("click", () => {
             const index = recent.findIndex(entry => entry.expression === expression);
             if (index === -1) return;
+            copySequence++;
             recent.splice(index, 1);
             writeHistory();
             renderHistory();
@@ -75,6 +77,7 @@ function renderHistory() {
 }
 
 function clearHistory() {
+    copySequence++;
     recent.length = 0;
     writeHistory();
     renderHistory();
@@ -92,6 +95,7 @@ function recordCalculation(expression, result) {
 }
 
 function append(value) {
+    copySequence++;
     const fresh = (showingResult && /^[0-9.(]$/.test(value)) || display.value === "Error";
     const next = (fresh ? "" : display.value) + value;
     if (next.length > MAX_EXPRESSION_LENGTH) {
@@ -107,6 +111,7 @@ function pasteExpression(event) {
     if (event.target !== display) return;
     const raw = event.clipboardData?.getData("text/plain") ?? "";
     event.preventDefault();
+    copySequence++;
     // Accept common calculator notation; reject unrelated clipboard text.
     const value = raw.trim().replace(/×/g, "*").replace(/÷/g, "/").replace(/−/g, "-");
     if (!value || value.length > MAX_EXPRESSION_LENGTH || !/^[0-9.eE+*/%^()\-\s]+$/.test(value)) {
@@ -126,12 +131,12 @@ function pasteExpression(event) {
 document.addEventListener("paste", pasteExpression);
 
 async function copyDisplay() {
+    const sequence = ++copySequence;
     if (!display.value || display.value === "Error") {
         resultStatus.textContent = "Nothing to copy.";
         return;
     }
     const value = display.value;
-    const sequence = ++copySequence;
     try {
         await navigator.clipboard.writeText(value);
         if (sequence === copySequence && display.value === value) resultStatus.textContent = "Copied: " + value;
@@ -141,12 +146,14 @@ async function copyDisplay() {
 }
 
 function clearDisplay() {
+    copySequence++;
     showingResult = false;
     display.value = "";
     resultStatus.textContent = "";
 }
 
 function del() {
+    copySequence++;
     showingResult = false;
     display.value = display.value === "Error" ? "" : display.value.slice(0, -1);
     resultStatus.textContent = "";
@@ -210,6 +217,7 @@ function evaluateExpression(expression) {
 
 function calculate() {
     if (!display.value) return;
+    copySequence++;
     try {
         const expression = display.value;
         display.value = String(evaluateExpression(expression));
