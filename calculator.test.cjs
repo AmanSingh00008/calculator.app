@@ -59,7 +59,8 @@ test("shows an error for an incomplete or non-finite result and recovers", () =>
     for (const input of ["6+", "2/0", "0/0", "1..2"]) {
         display.value = input;
         context.calculate();
-        assert.equal(display.value, "Error");
+        assert.equal(display.value, input);
+        context.clearDisplay();
         context.append("8");
         assert.equal(display.value, "8");
     }
@@ -122,7 +123,7 @@ test("announces results and errors through the live output", () => {
     assert.equal(resultStatus.textContent, "Result: 7");
     display.value = "2/0";
     context.calculate();
-    assert.equal(resultStatus.textContent, "Error: check the expression.");
+    assert.equal(resultStatus.textContent, "Error: check the expression. Edit or clear it.");
     context.clearDisplay();
     assert.equal(resultStatus.textContent, "");
 });
@@ -298,4 +299,15 @@ test("recognized shortcuts move button focus to the expression, preserving nativ
     press({key:"3",target:ui.display,preventDefault(){}});
     press({key:"Enter",target:ui.display,preventDefault(){}});
     assert.equal(ui.display.value,"5");
+});
+
+test("failed calculation retains the draft for correction instead of destroying it",()=>{
+    const {context,display,history,resultStatus}=calculator();
+    for(const key of "1234*") context.append(key);
+    context.calculate(); assert.equal(display.value,"1234*");
+    assert.match(resultStatus.textContent,/Error/); assert.equal(history.nodes.length,0);
+    context.append("2"); context.calculate();
+    assert.equal(display.value,"2468"); assert.equal(history.nodes.length,1);
+    display.value="567/0";context.calculate(); context.del(); context.append("3"); context.calculate();
+    assert.equal(display.value,"189");
 });

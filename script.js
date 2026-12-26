@@ -257,8 +257,9 @@ function calculate() {
         showingResult = true;
         resultStatus.textContent = "Result: " + display.value;
     } catch {
-        display.value = "Error";
-        resultStatus.textContent = "Error: check the expression.";
+        // Keep the expression so a typo can be corrected with DEL or by appending.
+        showingResult = false;
+        resultStatus.textContent = "Error: check the expression. Edit or clear it.";
     }
 }
 
