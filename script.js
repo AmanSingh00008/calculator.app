@@ -7,12 +7,15 @@ let memory = 0;
 const HISTORY_LIMIT = 8;
 const MAX_EXPRESSION_LENGTH = 1000;
 const historyKey = "calculator:history:v1";
-const recent = readHistory();
+let recent = readHistory() ?? [];
+let persistenceFailed = false;
 
 function readHistory() {
     try {
-        const saved = JSON.parse(localStorage.getItem(historyKey));
-        if (!Array.isArray(saved)) return [];
+        const raw = localStorage.getItem(historyKey);
+        if (raw == null) return [];
+        const saved = JSON.parse(raw);
+        if (!Array.isArray(saved)) return null;
         const seen = new Set();
         return saved.filter((entry) => {
             if (!entry || typeof entry.expression !== "string" || typeof entry.result !== "string" ||
@@ -27,20 +30,49 @@ function readHistory() {
             }
         }).slice(0, HISTORY_LIMIT);
     } catch {
-        return [];
+        return null;
     }
 }
 
+// Re-read shared storage before each change so a stale tab cannot silently
+// undo a completed calculation or removal in another tab. This is best effort:
+// browser storage does not provide atomic read-modify-write transactions.
+function refreshHistory() {
+    if (persistenceFailed) return false;
+    const saved = readHistory();
+    if (saved === null) {
+        persistenceFailed = true;
+        return false;
+    }
+    if (JSON.stringify(saved) !== JSON.stringify(recent)) {
+        recent = saved;
+        return true;
+    }
+    return false;
+}
+
 function writeHistory() {
+    if (persistenceFailed) return;
     try {
         localStorage.setItem(historyKey, JSON.stringify(recent));
     } catch {
-        // History stays usable in memory when browser storage is unavailable.
+        // Keep unsaved in-memory changes; never overwrite another tab later.
+        persistenceFailed = true;
     }
 }
 const historyList = document.getElementById("history");
 const historyClear = document.getElementById("clear-history");
 renderHistory();
+window.addEventListener("storage", event => {
+    // A null key signals localStorage.clear(). Ignore sessionStorage events.
+    if ((event.key === historyKey || event.key === null) && event.storageArea === localStorage) {
+        if (refreshHistory()) {
+            const hadFocus = historyList.contains(document.activeElement);
+            renderHistory();
+            if (hadFocus) display.focus();
+        }
+    }
+});
 
 function renderHistory() {
     historyList.replaceChildren();
@@ -65,8 +97,14 @@ function renderHistory() {
         remove.textContent = "Remove";
         remove.setAttribute("aria-label", "Remove calculation " + expression);
         remove.addEventListener("click", () => {
+            const changed = refreshHistory();
             const index = recent.findIndex(entry => entry.expression === expression);
-            if (index === -1) return;
+            if (index === -1) {
+                if (changed) renderHistory();
+                display.focus();
+                resultStatus.textContent = "Calculation already removed.";
+                return;
+            }
             copySequence++;
             recent.splice(index, 1);
             writeHistory();
@@ -82,6 +120,7 @@ function renderHistory() {
 }
 
 function clearHistory() {
+    refreshHistory();
     copySequence++;
     recent.length = 0;
     writeHistory();
@@ -91,7 +130,11 @@ function clearHistory() {
 }
 
 function recordCalculation(expression, result) {
-    if (expression === result || recent[0]?.expression === expression) return;
+    const changed = refreshHistory();
+    if (expression === result || recent[0]?.expression === expression) {
+        if (changed) renderHistory();
+        return;
+    }
     const previous = recent.findIndex(entry => entry.expression === expression);
     if (previous !== -1) recent.splice(previous, 1);
     recent.unshift({ expression, result });

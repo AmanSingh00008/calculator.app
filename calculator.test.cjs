@@ -19,6 +19,7 @@ function calculator(storage, clipboard) {
         get children() { return this.nodes; },
         get lastElementChild() { return this.nodes.at(-1); },
         focus() { focused = this; },
+        contains(target) { return this === target || this.nodes.some(node => node.contains(target)); },
         setAttribute() {},
         addEventListener(_name, callback) { this.click = callback; },
         append(node) { this.nodes.push(node); },
@@ -30,8 +31,10 @@ function calculator(storage, clipboard) {
     const listeners = new Map();
     const context = vm.createContext({
         localStorage: storage,
+        window: { addEventListener: (type, callback) => listeners.set(type, callback) },
         navigator: { clipboard },
         document: {
+            get activeElement() { return focused; },
             getElementById: (id) => nodes.get(id),
             createElement: makeNode,
             addEventListener: (type, callback) => listeners.set(type, callback),
@@ -310,4 +313,39 @@ test("failed calculation retains the draft for correction instead of destroying 
     assert.equal(display.value,"2468"); assert.equal(history.nodes.length,1);
     display.value="567/0";context.calculate(); context.del(); context.append("3"); context.calculate();
     assert.equal(display.value,"189");
+});
+
+test("stale tabs merge the latest shared history before recording or removing", () => {
+    const data = new Map();
+    const storage = { getItem: key => data.get(key), setItem: (key, value) => data.set(key,value) };
+    const first = calculator(storage), second = calculator(storage);
+    first.display.value = "1+2"; first.context.calculate();
+    second.display.value = "3+4"; second.context.calculate();
+    assert.deepEqual(second.history.nodes.map(n=>n.nodes[0].textContent), ["3+4 = 7","1+2 = 3"]);
+    first.history.nodes[0].nodes[1].click();
+    assert.deepEqual(calculator(storage).history.nodes.map(n=>n.nodes[0].textContent), ["3+4 = 7"]);
+});
+
+test("storage events refresh the visible list without discarding a display draft", () => {
+    const data = new Map();
+    const storage = { getItem: key => data.get(key), setItem: (key, value) => data.set(key,value) };
+    const first=calculator(storage); first.display.value="1+2"; first.context.calculate();
+    const second=calculator(storage); second.display.value="9*"; second.history.nodes[0].nodes[1].focus();
+    first.context.clearHistory();
+    second.listeners.get("storage")({key:"calculator:history:v1",storageArea:storage});
+    assert.equal(second.history.nodes.length,0);
+    assert.equal(second.display.value,"9*");
+    assert.equal(second.focused(),second.display);
+});
+
+test("failed persistence retains in-memory history without overwriting later remote edits", () => {
+    const data = new Map();
+    let fail = false;
+    const storage = { getItem: key => data.get(key), setItem: (key,value) => { if(fail) throw new Error("quota"); data.set(key,value); } };
+    const first=calculator(storage), second=calculator(storage);
+    fail=true; first.display.value="1+2";first.context.calculate(); fail=false;
+    second.display.value="3+4";second.context.calculate();
+    first.display.value="5+6";first.context.calculate();
+    assert.deepEqual(first.history.nodes.map(n=>n.nodes[0].textContent),["5+6 = 11","1+2 = 3"]);
+    assert.deepEqual(calculator(storage).history.nodes.map(n=>n.nodes[0].textContent),["3+4 = 7"]);
 });
