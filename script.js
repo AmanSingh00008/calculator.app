@@ -62,12 +62,15 @@ function writeHistory() {
 }
 const historyList = document.getElementById("history");
 const historyClear = document.getElementById("clear-history");
+const historyCopy = document.getElementById("copy-history");
 renderHistory();
 window.addEventListener("storage", event => {
     // A null key signals localStorage.clear(). Ignore sessionStorage events.
     if ((event.key === historyKey || event.key === null) && event.storageArea === localStorage) {
         if (refreshHistory()) {
-            const hadFocus = historyList.contains(document.activeElement);
+            copySequence++;
+            const hadFocus = historyList.contains(document.activeElement) ||
+                (!recent.length && [historyClear, historyCopy].includes(document.activeElement));
             renderHistory();
             if (hadFocus) display.focus();
         }
@@ -77,6 +80,7 @@ window.addEventListener("storage", event => {
 function renderHistory() {
     historyList.replaceChildren();
     historyClear.disabled = !recent.length;
+    historyCopy.disabled = !recent.length;
     for (const { expression, result } of recent) {
         const item = document.createElement("li");
         const reuse = document.createElement("button");
@@ -97,6 +101,7 @@ function renderHistory() {
         remove.textContent = "Remove";
         remove.setAttribute("aria-label", "Remove calculation " + expression);
         remove.addEventListener("click", () => {
+            copySequence++;
             const changed = refreshHistory();
             const index = recent.findIndex(entry => entry.expression === expression);
             if (index === -1) {
@@ -105,7 +110,6 @@ function renderHistory() {
                 resultStatus.textContent = "Calculation already removed.";
                 return;
             }
-            copySequence++;
             recent.splice(index, 1);
             writeHistory();
             renderHistory();
@@ -116,6 +120,24 @@ function renderHistory() {
         });
         item.append(remove);
         historyList.append(item);
+    }
+}
+
+async function copyHistory() {
+    const sequence = ++copySequence;
+    if (refreshHistory()) renderHistory();
+    if (!recent.length) {
+        resultStatus.textContent = "No calculations to copy.";
+        return;
+    }
+    const snapshot = recent.map(({expression, result}) => expression + " = " + result).join("\n");
+    const count = recent.length;
+    try {
+        await navigator.clipboard.writeText(snapshot);
+        // A newer edit, copy or history action owns the announcement.
+        if (sequence === copySequence) resultStatus.textContent = "Copied " + count + (count === 1 ? " calculation." : " calculations.");
+    } catch {
+        if (sequence === copySequence) resultStatus.textContent = "Clipboard unavailable. History was not copied.";
     }
 }
 

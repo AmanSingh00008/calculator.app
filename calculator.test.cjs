@@ -28,6 +28,8 @@ function calculator(storage, clipboard) {
     const history = makeNode();
     nodes.set("history", history);
     nodes.set("clear-history", { disabled: false });
+    const historyCopy = { disabled: false, focus() { focused = this; } };
+    nodes.set("copy-history", historyCopy);
     const listeners = new Map();
     const context = vm.createContext({
         localStorage: storage,
@@ -41,7 +43,7 @@ function calculator(storage, clipboard) {
         },
     });
     vm.runInContext(source, context);
-    return { context, display, listeners, resultStatus, history, focused: () => focused };
+    return { context, display, listeners, resultStatus, history, historyCopy, focused: () => focused };
 }
 
 test("respects precedence and left-to-right evaluation", () => {
@@ -378,4 +380,48 @@ test("result chaining appends operators and a selected result can be replaced", 
     assert.equal(ui.display.value, "10");
     ui.display.setSelectionRange(0,2); key("9");
     assert.equal(ui.display.value,"9");
+});
+
+
+test("copies only the latest successful history as plain text without changing the display", async () => {
+    const copied=[];
+    const ui=calculator(null,{writeText:async text=>{copied.push(text);}});
+    assert.equal(ui.historyCopy.disabled,true);
+    await ui.context.copyHistory();
+    assert.equal(ui.resultStatus.textContent,"No calculations to copy.");
+    for(const value of ["2+3","4*5","1/0"]) { ui.display.value=value; ui.context.calculate(); }
+    assert.equal(ui.historyCopy.disabled,false);
+    await ui.context.copyHistory();
+    assert.deepEqual(copied,["4*5 = 20\n2+3 = 5"]);
+    assert.equal(ui.display.value,"1/0");
+    assert.equal(ui.resultStatus.textContent,"Copied 2 calculations.");
+    ui.context.clearHistory();
+    assert.equal(ui.historyCopy.disabled,true);
+});
+test("a history clipboard reply cannot override a newer display action or remote history update",async()=>{
+    const data=new Map();
+    const storage={getItem:key=>data.get(key),setItem:(key,value)=>data.set(key,value)};
+    let finish;
+    const ui=calculator(storage,{writeText:()=>new Promise(resolve=>{finish=resolve;})});
+    ui.display.value="2+3";ui.context.calculate();
+    const pending=ui.context.copyHistory();
+    ui.context.append("9");finish();await pending;
+    assert.equal(ui.resultStatus.textContent,"");
+    const later=ui.context.copyHistory();
+    const other=calculator(storage);other.context.clearHistory();
+    ui.historyCopy.focus();
+    ui.listeners.get("storage")({key:"calculator:history:v1",storageArea:storage});
+    finish();await later;
+    assert.equal(ui.historyCopy.disabled,true);
+    assert.equal(ui.focused(),ui.display);
+    assert.equal(ui.resultStatus.textContent,"");
+});
+
+test("history clipboard failures report an error without mutating any saved calculations",async()=>{
+    const ui=calculator(null,{writeText:async()=>{throw new Error("unavailable");}});
+    ui.display.value="2+2";ui.context.calculate();
+    await ui.context.copyHistory();
+    assert.equal(ui.resultStatus.textContent,"Clipboard unavailable. History was not copied.");
+    assert.equal(ui.history.nodes.length,1);
+    assert.equal(ui.display.value,"4");
 });
