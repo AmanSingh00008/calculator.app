@@ -208,7 +208,19 @@ function pasteExpression(event) {
         resultStatus.textContent = "Clipboard does not contain a valid expression.";
         return;
     }
-    display.value = normalized;
+    // A selected range is explicitly being replaced; a collapsed caret retains
+    // the existing full-expression paste behavior.
+    const [start, end] = editRange(true);
+    const replacement = start < end && display.value !== "Error"
+        ? display.value.slice(0, start) + normalized + display.value.slice(end)
+        : normalized;
+    if (replacement.length > MAX_EXPRESSION_LENGTH) {
+        resultStatus.textContent = "Expression is too long.";
+        return;
+    }
+    display.value = replacement;
+    const caret = start < end ? start + normalized.length : normalized.length;
+    display.setSelectionRange?.(Math.min(caret, replacement.length), Math.min(caret, replacement.length));
     showingResult = false;
     resultStatus.textContent = "Expression pasted.";
 }

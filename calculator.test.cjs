@@ -425,3 +425,23 @@ test("history clipboard failures report an error without mutating any saved calc
     assert.equal(ui.history.nodes.length,1);
     assert.equal(ui.display.value,"4");
 });
+
+test("paste replaces a selected range without losing other operands", () => {
+    const ui=calculator();
+    ui.display.setSelectionRange=(start,end)=>{ui.display.selectionStart=start;ui.display.selectionEnd=end;};
+    ui.display.value="12+345*2";
+    ui.display.setSelectionRange(3,6);
+    ui.listeners.get("paste")({target:ui.display,clipboardData:{getData:()=>"(9 − 2)"},preventDefault(){}});
+    assert.equal(ui.display.value,"12+(9-2)*2");
+    assert.equal(ui.display.selectionStart,8);
+    ui.context.calculate();
+    assert.equal(ui.display.value,"26");
+});
+test("oversized selection paste leaves the original draft intact",()=>{
+    const ui=calculator();
+    ui.display.value="1".repeat(1000);
+    ui.display.selectionStart=499;ui.display.selectionEnd=500;
+    ui.listeners.get("paste")({target:ui.display,clipboardData:{getData:()=>"22"},preventDefault(){}});
+    assert.equal(ui.display.value,"1".repeat(1000));
+    assert.match(ui.resultStatus.textContent,/too long/);
+});
