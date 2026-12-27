@@ -143,16 +143,29 @@ function recordCalculation(expression, result) {
     renderHistory();
 }
 
-function append(value) {
+function editRange(atCaret) {
+    const length = display.value.length;
+    if (atCaret && Number.isInteger(display.selectionStart) && Number.isInteger(display.selectionEnd)) {
+        return [display.selectionStart, display.selectionEnd];
+    }
+    return [length, length];
+}
+
+function append(value, atCaret = false) {
     copySequence++;
-    const fresh = (showingResult && /^[0-9.(]$/.test(value)) || display.value === "Error";
-    const next = (fresh ? "" : display.value) + value;
+    let [start, end] = editRange(atCaret);
+    const hasSelection = start < end;
+    const fresh = (showingResult && !hasSelection && /^[0-9.(]$/.test(value)) || display.value === "Error";
+    if (fresh) [start, end] = [0, display.value.length];
+    else if (showingResult && !hasSelection) [start, end] = [display.value.length, display.value.length];
+    const next = display.value.slice(0, start) + value + display.value.slice(end);
     if (next.length > MAX_EXPRESSION_LENGTH) {
         resultStatus.textContent = "Expression is too long.";
         return;
     }
     showingResult = false;
     display.value = next;
+    if (atCaret) display.setSelectionRange?.(start + value.length, start + value.length);
     resultStatus.textContent = "";
 }
 
@@ -201,10 +214,17 @@ function clearDisplay() {
     resultStatus.textContent = "";
 }
 
-function del() {
+function del(atCaret = false, forward = false) {
     copySequence++;
     showingResult = false;
-    display.value = display.value === "Error" ? "" : display.value.slice(0, -1);
+    let [start, end] = editRange(atCaret);
+    if (display.value === "Error") [start, end] = [0, display.value.length];
+    else if (start === end) {
+        if (forward) end = Math.min(display.value.length, end + 1);
+        else start = Math.max(0, start - 1);
+    }
+    display.value = display.value.slice(0, start) + display.value.slice(end);
+    if (atCaret) display.setSelectionRange?.(start, start);
     resultStatus.textContent = "";
 }
 
@@ -312,10 +332,12 @@ document.addEventListener("keydown", (event) => {
     // Let Enter activate a focused button instead of overriding its native behavior.
     if (key === "Enter" && event.target?.tagName === "BUTTON") return;
 
-    if (/^[0-9.+*/%^()\-]$/.test(key)) append(key);
-    else if (key.toLowerCase() === "e") append("e");
+    const atCaret = event.target === display;
+    if (/^[0-9.+*/%^()\-]$/.test(key)) append(key, atCaret);
+    else if (key.toLowerCase() === "e") append("e", atCaret);
     else if (key === "=" || key === "Enter") calculate();
-    else if (key === "Backspace") del();
+    else if (key === "Backspace") del(atCaret);
+    else if (key === "Delete" && atCaret) del(true, true);
     else if (key === "Escape" || key.toLowerCase() === "c") clearDisplay();
     else return;
     event.preventDefault();

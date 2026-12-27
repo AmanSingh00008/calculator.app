@@ -10,8 +10,11 @@ multiplication, division, decimals and remainder. For example, `9 % 4` gives
 | Digits, decimal point and operators | Enter an expression |
 | E | Enter a scientific exponent, e.g. `1e-3` |
 | Enter or = | Calculate (Enter activates a focused button normally) |
-| Backspace | Delete the last character |
+| Backspace | Delete the previous character (or selected text in the display) |
+| Delete | Delete the next character or selected text in the focused display |
 | C or Escape | Clear |
+
+With the display focused, use arrow keys or select text to correct any part of an expression without clearing the whole draft. Keypad buttons still append at the end.
 
 Run the dependency-free tests with a recent Node.js version:
 

@@ -349,3 +349,33 @@ test("failed persistence retains in-memory history without overwriting later rem
     assert.deepEqual(first.history.nodes.map(n=>n.nodes[0].textContent),["5+6 = 11","1+2 = 3"]);
     assert.deepEqual(calculator(storage).history.nodes.map(n=>n.nodes[0].textContent),["3+4 = 7"]);
 });
+
+
+test("keyboard edits a selected range or the current caret without discarding other operands", () => {
+    const ui = calculator();
+    ui.display.setSelectionRange = (start, end) => { ui.display.selectionStart = start; ui.display.selectionEnd = end; };
+    const key = key => ui.listeners.get("keydown")({ key, target: ui.display, preventDefault() {} });
+    ui.display.value = "12+345";
+    ui.display.setSelectionRange(3, 5);
+    key("6");
+    assert.equal(ui.display.value, "12+65");
+    assert.equal(ui.display.selectionStart, 4);
+    key("Delete");
+    assert.equal(ui.display.value, "12+6");
+    ui.display.setSelectionRange(2, 2);
+    key("Backspace");
+    assert.equal(ui.display.value, "1+6");
+    ui.display.setSelectionRange(0, 3);
+    key("7");
+    assert.equal(ui.display.value, "7");
+});
+test("result chaining appends operators and a selected result can be replaced", () => {
+    const ui = calculator();
+    ui.display.setSelectionRange = (start, end) => { ui.display.selectionStart = start; ui.display.selectionEnd = end; };
+    const key = key => ui.listeners.get("keydown")({key,target:ui.display,preventDefault(){}});
+    ui.display.value = "2+3"; ui.context.calculate();
+    ui.display.setSelectionRange(0,0); key("*"); key("2"); key("Enter");
+    assert.equal(ui.display.value, "10");
+    ui.display.setSelectionRange(0,2); key("9");
+    assert.equal(ui.display.value,"9");
+});
