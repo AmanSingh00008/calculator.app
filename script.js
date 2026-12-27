@@ -7,8 +7,16 @@ let memory = 0;
 const HISTORY_LIMIT = 8;
 const MAX_EXPRESSION_LENGTH = 1000;
 const historyKey = "calculator:history:v1";
-let recent = readHistory() ?? [];
-let persistenceFailed = false;
+const savedHistory = readHistory();
+let recent = savedHistory ?? [];
+let persistenceFailed = savedHistory === null;
+const historyStatus = document.getElementById("history-status");
+
+function indicatePersistenceFailure() {
+    persistenceFailed = true;
+    historyStatus.textContent = "Saved history is unavailable. New calculations stay in this tab only.";
+}
+if (persistenceFailed) indicatePersistenceFailure();
 
 function readHistory() {
     try {
@@ -41,7 +49,7 @@ function refreshHistory() {
     if (persistenceFailed) return false;
     const saved = readHistory();
     if (saved === null) {
-        persistenceFailed = true;
+        indicatePersistenceFailure();
         return false;
     }
     if (JSON.stringify(saved) !== JSON.stringify(recent)) {
@@ -57,7 +65,7 @@ function writeHistory() {
         localStorage.setItem(historyKey, JSON.stringify(recent));
     } catch {
         // Keep unsaved in-memory changes; never overwrite another tab later.
-        persistenceFailed = true;
+        indicatePersistenceFailure();
     }
 }
 const historyList = document.getElementById("history");

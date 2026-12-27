@@ -13,7 +13,8 @@ function calculator(storage, clipboard) {
         set value(next) { value = String(next); },
     };
     const resultStatus = { textContent: "" };
-    const nodes = new Map([["display", display], ["result-status", resultStatus]]);
+    const historyStatus = { textContent: "" };
+    const nodes = new Map([["display", display], ["result-status", resultStatus], ["history-status", historyStatus]]);
     const makeNode = () => ({
         nodes: [], textContent: "",
         get children() { return this.nodes; },
@@ -43,7 +44,7 @@ function calculator(storage, clipboard) {
         },
     });
     vm.runInContext(source, context);
-    return { context, display, listeners, resultStatus, history, historyCopy, focused: () => focused };
+    return { context, display, listeners, resultStatus, historyStatus, history, historyCopy, focused: () => focused };
 }
 
 test("respects precedence and left-to-right evaluation", () => {
@@ -444,4 +445,21 @@ test("oversized selection paste leaves the original draft intact",()=>{
     ui.listeners.get("paste")({target:ui.display,clipboardData:{getData:()=>"22"},preventDefault(){}});
     assert.equal(ui.display.value,"1".repeat(1000));
     assert.match(ui.resultStatus.textContent,/too long/);
+});
+
+test("failed history storage is visibly reported even after a successful calculation",()=>{
+    const ui=calculator({getItem(){throw Error("disabled");}});
+    assert.match(ui.historyStatus.textContent,/this tab only/);
+    ui.display.value="6*7";ui.context.calculate();
+    assert.equal(ui.resultStatus.textContent,"Result: 42");
+    assert.match(ui.historyStatus.textContent,/this tab only/);
+    assert.equal(ui.history.nodes.length,1);
+});
+test("history write failure reports unsaved history and healthy storage stays quiet",()=>{
+    const broken=calculator({getItem:()=>null,setItem(){throw Error("quota");}});
+    broken.display.value="4+5";broken.context.calculate();
+    assert.match(broken.historyStatus.textContent,/this tab only/);
+    const healthy=calculator({getItem:()=>null,setItem(){}});
+    healthy.display.value="4+5";healthy.context.calculate();
+    assert.equal(healthy.historyStatus.textContent,"");
 });
