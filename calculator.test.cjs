@@ -463,3 +463,14 @@ test("history write failure reports unsaved history and healthy storage stays qu
     healthy.display.value="4+5";healthy.context.calculate();
     assert.equal(healthy.historyStatus.textContent,"");
 });
+
+
+test("keyboard accepts printed math operator characters and leaves intercepted shortcuts alone", () => {
+    const ui = calculator();
+    const key = (key, options={}) => { let prevented=false; ui.listeners.get("keydown")({ key, target:ui.display, preventDefault(){prevented=true;}, ...options }); return prevented; };
+    for(const token of ["8","×","3","÷","2","−","1"]) assert.equal(key(token),true);
+    assert.equal(ui.display.value,"8*3/2-1");
+    assert.equal(key("9",{defaultPrevented:true}),false);
+    assert.equal(key("Enter"),true);
+    assert.equal(ui.display.value,"11");
+});

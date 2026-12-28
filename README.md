@@ -7,7 +7,7 @@ multiplication, division, decimals and remainder. For example, `9 % 4` gives
 
 | Keyboard | Action |
 | --- | --- |
-| Digits, decimal point and operators | Enter an expression |
+| Digits, decimal point and operators | Enter an expression (`×`, `÷` and `−` also work) |
 | E | Enter a scientific exponent, e.g. `1e-3` |
 | Enter or = | Calculate (Enter activates a focused button normally) |
 | Backspace | Delete the previous character (or selected text in the display) |

@@ -369,13 +369,14 @@ function calculate() {
 }
 
 document.addEventListener("keydown", (event) => {
-    if (event.ctrlKey || event.metaKey || event.altKey || event.isComposing) return;
+    if (event.defaultPrevented || event.ctrlKey || event.metaKey || event.altKey || event.isComposing) return;
     const { key } = event;
     // Let Enter activate a focused button instead of overriding its native behavior.
     if (key === "Enter" && event.target?.tagName === "BUTTON") return;
 
     const atCaret = event.target === display;
     if (/^[0-9.+*/%^()\-]$/.test(key)) append(key, atCaret);
+    else if (["×", "÷", "−"].includes(key)) append({ "×": "*", "÷": "/", "−": "-" }[key], atCaret);
     else if (key.toLowerCase() === "e") append("e", atCaret);
     else if (key === "=" || key === "Enter") calculate();
     else if (key === "Backspace") del(atCaret);
