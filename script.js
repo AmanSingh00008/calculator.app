@@ -122,11 +122,25 @@ function renderHistory() {
             writeHistory();
             renderHistory();
             const nextItem = historyList.children[Math.min(index, recent.length - 1)];
-            if (nextItem) nextItem.lastElementChild.focus();
+            if (nextItem) nextItem.children[1].focus();
             else display.focus();
             resultStatus.textContent = "Calculation removed.";
         });
         item.append(remove);
+        const useResult = document.createElement("button");
+        useResult.type = "button";
+        useResult.className = "history-action";
+        useResult.textContent = "Use result";
+        useResult.setAttribute("aria-label", "Use result " + result + " from " + expression);
+        useResult.addEventListener("click", () => {
+            copySequence++;
+            display.value = result;
+            showingResult = true;
+            display.setSelectionRange?.(result.length, result.length);
+            resultStatus.textContent = "Result restored: " + result;
+            display.focus();
+        });
+        item.append(useResult);
         historyList.append(item);
     }
 }

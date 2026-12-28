@@ -474,3 +474,23 @@ test("keyboard accepts printed math operator characters and leaves intercepted s
     assert.equal(key("Enter"),true);
     assert.equal(ui.display.value,"11");
 });
+
+test("a history result can be reused directly for chaining without recalculating", () => {
+    const ui = calculator();
+    ui.display.value = "3+5";
+    ui.context.calculate();
+    ui.display.value = "2*7";
+    ui.context.calculate();
+    ui.history.nodes[1].nodes[2].click();
+    assert.equal(ui.display.value, "8");
+    assert.equal(ui.resultStatus.textContent, "Result restored: 8");
+    assert.equal(ui.focused(), ui.display);
+    assert.equal(ui.history.nodes.length, 2);
+    ui.context.append("*");
+    ui.context.append("3");
+    ui.context.calculate();
+    assert.equal(ui.display.value, "24");
+    ui.history.nodes[1].nodes[2].click();
+    ui.context.append("2");
+    assert.equal(ui.display.value, "2");
+});
