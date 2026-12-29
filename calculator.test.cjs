@@ -494,3 +494,48 @@ test("a history result can be reused directly for chaining without recalculating
     ui.context.append("2");
     assert.equal(ui.display.value, "2");
 });
+
+test("display undo restores edits, result mode and selection, without undoing saved calculations", () => {
+    const ui = calculator();
+    ui.display.setSelectionRange = (start,end) => { ui.display.selectionStart=start; ui.display.selectionEnd=end; };
+    ui.display.value = "2+3";
+    ui.display.setSelectionRange(1,2);
+    ui.context.calculate();
+    assert.equal(ui.display.value,"5");
+    ui.context.append("4");
+    assert.equal(ui.display.value,"4");
+    ui.context.undoDisplay();
+    assert.equal(ui.display.value,"5");
+    ui.context.append("*");
+    assert.equal(ui.display.value,"5*");
+    ui.context.undoDisplay();
+    ui.context.undoDisplay();
+    assert.equal(ui.display.value,"2+3");
+    assert.equal(ui.display.selectionStart,1);
+    assert.equal(ui.display.selectionEnd,2);
+    assert.equal(ui.history.nodes.length,1);
+    assert.equal(ui.focused(),ui.display);
+});
+test("undo works for paste, clear, recall and bounded display edits",()=>{
+    const ui=calculator();
+    ui.display.value="6+1";ui.context.changeMemory(1);
+    ui.context.clearDisplay();ui.context.recallMemory();
+    assert.equal(ui.display.value,"7");
+    ui.context.undoDisplay();assert.equal(ui.display.value,"");
+    ui.context.undoDisplay();assert.equal(ui.display.value,"6+1");
+    ui.listeners.get("paste")({target:ui.display,clipboardData:{getData:()=>"2*5"},preventDefault(){}});
+    ui.context.undoDisplay();assert.equal(ui.display.value,"6+1");
+    for(let i=0;i<22;i++)ui.context.append("1");
+    for(let i=0;i<21;i++)ui.context.undoDisplay();
+    assert.equal(ui.display.value,"6+111");
+    assert.equal(ui.resultStatus.textContent,"No display changes to undo.");
+});
+test("undo keyboard shortcut applies on the display and ignores redo or unrelated controls",()=>{
+    const ui=calculator();
+    ui.context.append("7");ui.context.append("8");
+    const press=(fields)=>{let prevented=false;ui.listeners.get("keydown")({key:"z",target:ui.display,preventDefault(){prevented=true;},...fields});return prevented;};
+    assert.equal(press({metaKey:true,shiftKey:true}),false);
+    assert.equal(press({ctrlKey:true,target:{tagName:"BUTTON"}}),false);
+    assert.equal(press({ctrlKey:true}),true);assert.equal(ui.display.value,"7");
+    assert.equal(press({metaKey:true}),true);assert.equal(ui.display.value,"");
+});

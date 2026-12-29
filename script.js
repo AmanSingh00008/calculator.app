@@ -4,6 +4,34 @@ const resultStatus = document.getElementById("result-status");
 let showingResult = false;
 let copySequence = 0;
 let memory = 0;
+// Display-only undo stays local to this tab and never rewrites saved history or memory.
+const DISPLAY_UNDO_LIMIT = 20;
+const displayUndo = [];
+
+function setDisplay(next, result) {
+    if (display.value !== next || showingResult !== result) {
+        const [start, end] = editRange(true);
+        displayUndo.push({ value: display.value, result: showingResult, start, end });
+        if (displayUndo.length > DISPLAY_UNDO_LIMIT) displayUndo.shift();
+    }
+    display.value = next;
+    showingResult = result;
+}
+
+function undoDisplay() {
+    copySequence++;
+    const previous = displayUndo.pop();
+    if (!previous) {
+        resultStatus.textContent = "No display changes to undo.";
+        display.focus();
+        return;
+    }
+    display.value = previous.value;
+    showingResult = previous.result;
+    display.setSelectionRange?.(previous.start, previous.end);
+    resultStatus.textContent = "Display change undone.";
+    display.focus();
+}
 const HISTORY_LIMIT = 8;
 const MAX_EXPRESSION_LENGTH = 1000;
 const historyKey = "calculator:history:v1";
@@ -98,8 +126,7 @@ function renderHistory() {
         reuse.setAttribute("aria-label", "Reuse expression " + expression);
         reuse.addEventListener("click", () => {
             copySequence++;
-            display.value = expression;
-            showingResult = false;
+            setDisplay(expression, false);
             resultStatus.textContent = "Expression restored: " + expression;
             display.focus();
         });
@@ -134,8 +161,7 @@ function renderHistory() {
         useResult.setAttribute("aria-label", "Use result " + result + " from " + expression);
         useResult.addEventListener("click", () => {
             copySequence++;
-            display.value = result;
-            showingResult = true;
+            setDisplay(result, true);
             display.setSelectionRange?.(result.length, result.length);
             resultStatus.textContent = "Result restored: " + result;
             display.focus();
@@ -207,8 +233,7 @@ function append(value, atCaret = false) {
         resultStatus.textContent = "Expression is too long.";
         return;
     }
-    showingResult = false;
-    display.value = next;
+    setDisplay(next, false);
     if (atCaret) display.setSelectionRange?.(start + value.length, start + value.length);
     resultStatus.textContent = "";
 }
@@ -240,10 +265,9 @@ function pasteExpression(event) {
         resultStatus.textContent = "Expression is too long.";
         return;
     }
-    display.value = replacement;
+    setDisplay(replacement, false);
     const caret = start < end ? start + normalized.length : normalized.length;
     display.setSelectionRange?.(Math.min(caret, replacement.length), Math.min(caret, replacement.length));
-    showingResult = false;
     resultStatus.textContent = "Expression pasted.";
 }
 document.addEventListener("paste", pasteExpression);
@@ -265,21 +289,19 @@ async function copyDisplay() {
 
 function clearDisplay() {
     copySequence++;
-    showingResult = false;
-    display.value = "";
+    setDisplay("", false);
     resultStatus.textContent = "";
 }
 
 function del(atCaret = false, forward = false) {
     copySequence++;
-    showingResult = false;
     let [start, end] = editRange(atCaret);
     if (display.value === "Error") [start, end] = [0, display.value.length];
     else if (start === end) {
         if (forward) end = Math.min(display.value.length, end + 1);
         else start = Math.max(0, start - 1);
     }
-    display.value = display.value.slice(0, start) + display.value.slice(end);
+    setDisplay(display.value.slice(0, start) + display.value.slice(end), false);
     if (atCaret) display.setSelectionRange?.(start, start);
     resultStatus.textContent = "";
 }
@@ -355,8 +377,7 @@ function changeMemory(direction) {
 
 function recallMemory() {
     copySequence++;
-    display.value = String(memory);
-    showingResult = true;
+    setDisplay(String(memory), true);
     resultStatus.textContent = "Memory recalled: " + memory;
 }
 
@@ -371,9 +392,8 @@ function calculate() {
     copySequence++;
     try {
         const expression = display.value;
-        display.value = String(evaluateExpression(expression));
+        setDisplay(String(evaluateExpression(expression)), true);
         recordCalculation(expression, display.value);
-        showingResult = true;
         resultStatus.textContent = "Result: " + display.value;
     } catch {
         // Keep the expression so a typo can be corrected with DEL or by appending.
@@ -383,8 +403,14 @@ function calculate() {
 }
 
 document.addEventListener("keydown", (event) => {
-    if (event.defaultPrevented || event.ctrlKey || event.metaKey || event.altKey || event.isComposing) return;
+    if (event.defaultPrevented || event.altKey || event.isComposing) return;
     const { key } = event;
+    if ((event.ctrlKey || event.metaKey) && !event.shiftKey && key.toLowerCase() === "z" && event.target === display) {
+        undoDisplay();
+        event.preventDefault();
+        return;
+    }
+    if (event.ctrlKey || event.metaKey) return;
     // Let Enter activate a focused button instead of overriding its native behavior.
     if (key === "Enter" && event.target?.tagName === "BUTTON") return;
 
