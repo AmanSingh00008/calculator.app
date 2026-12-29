@@ -530,12 +530,55 @@ test("undo works for paste, clear, recall and bounded display edits",()=>{
     assert.equal(ui.display.value,"6+111");
     assert.equal(ui.resultStatus.textContent,"No display changes to undo.");
 });
-test("undo keyboard shortcut applies on the display and ignores redo or unrelated controls",()=>{
+test("undo and redo keyboard shortcuts apply only on the display",()=>{
     const ui=calculator();
     ui.context.append("7");ui.context.append("8");
     const press=(fields)=>{let prevented=false;ui.listeners.get("keydown")({key:"z",target:ui.display,preventDefault(){prevented=true;},...fields});return prevented;};
-    assert.equal(press({metaKey:true,shiftKey:true}),false);
+    assert.equal(press({metaKey:true,shiftKey:true}),true);
+    assert.equal(ui.display.value,"78");
     assert.equal(press({ctrlKey:true,target:{tagName:"BUTTON"}}),false);
     assert.equal(press({ctrlKey:true}),true);assert.equal(ui.display.value,"7");
     assert.equal(press({metaKey:true}),true);assert.equal(ui.display.value,"");
+    assert.equal(press({ctrlKey:true,shiftKey:true}),true);assert.equal(ui.display.value,"7");
+    assert.equal(press({metaKey:true,shiftKey:true}),true);assert.equal(ui.display.value,"78");
+});
+
+
+test("redo restores display result mode and selection without repeating history or memory mutations", () => {
+    const ui=calculator();
+    ui.display.setSelectionRange = (start,end) => { ui.display.selectionStart=start; ui.display.selectionEnd=end; };
+    ui.display.value="4+5";
+    ui.context.changeMemory(1);
+    ui.context.calculate();
+    ui.display.setSelectionRange(0,1);
+    ui.context.append("7");
+    ui.display.setSelectionRange(1,1);
+    ui.context.undoDisplay();
+    assert.equal(ui.display.value,"9");
+    assert.equal(ui.display.selectionStart,0);
+    ui.context.redoDisplay();
+    assert.equal(ui.display.value,"7");
+    assert.equal(ui.display.selectionStart,1);
+    assert.equal(ui.resultStatus.textContent,"Display change redone.");
+    ui.context.undoDisplay();
+    ui.context.append("*");
+    assert.equal(ui.display.value,"9*");
+    ui.context.redoDisplay();
+    assert.equal(ui.display.value,"9*");
+    assert.equal(ui.resultStatus.textContent,"No display changes to redo.");
+    assert.equal(ui.history.nodes.length,1);
+    ui.context.recallMemory();
+    assert.equal(ui.display.value,"9");
+});
+
+test("Ctrl+Y redoes display edits and non-edits preserve the remaining redo stack",()=>{
+    const ui=calculator();
+    ui.context.append("1"); ui.context.append("2"); ui.context.append("3");
+    ui.context.undoDisplay();ui.context.undoDisplay();
+    ui.context.changeMemory(1);
+    let prevented=false;
+    ui.listeners.get("keydown")({key:"y",target:ui.display,ctrlKey:true,preventDefault(){prevented=true;}});
+    assert.equal(prevented,true);assert.equal(ui.display.value,"12");
+    ui.context.redoDisplay();assert.equal(ui.display.value,"123");
+    ui.context.redoDisplay();assert.equal(ui.resultStatus.textContent,"No display changes to redo.");
 });

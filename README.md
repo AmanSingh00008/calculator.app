@@ -13,8 +13,10 @@ multiplication, division, decimals and remainder. For example, `9 % 4` gives
 | Backspace | Delete the previous character (or selected text in the display) |
 | Delete | Delete the next character or selected text in the focused display |
 | C or Escape | Clear |
+| Ctrl/Cmd+Z | Undo a display edit |
+| Ctrl+Y or Ctrl/Cmd+Shift+Z | Redo a display edit |
 
-With the display focused, use arrow keys or select text to correct any part of an expression without clearing the whole draft. Keypad buttons still append at the end.
+With the display focused, use arrow keys or select text to correct any part of an expression without clearing the whole draft. Keypad buttons still append at the end. Undo and redo are also available as buttons and apply only to the current display, never to saved calculations or memory. A new edit discards the redo branch.
 
 Run the dependency-free tests with a recent Node.js version:
 

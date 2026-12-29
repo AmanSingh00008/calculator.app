@@ -7,30 +7,49 @@ let memory = 0;
 // Display-only undo stays local to this tab and never rewrites saved history or memory.
 const DISPLAY_UNDO_LIMIT = 20;
 const displayUndo = [];
+const displayRedo = [];
+
+function currentDisplay() {
+    const [start, end] = editRange(true);
+    return { value: display.value, result: showingResult, start, end };
+}
+
+function pushDisplay(stack) {
+    stack.push(currentDisplay());
+    if (stack.length > DISPLAY_UNDO_LIMIT) stack.shift();
+}
 
 function setDisplay(next, result) {
     if (display.value !== next || showingResult !== result) {
-        const [start, end] = editRange(true);
-        displayUndo.push({ value: display.value, result: showingResult, start, end });
-        if (displayUndo.length > DISPLAY_UNDO_LIMIT) displayUndo.shift();
+        pushDisplay(displayUndo);
+        displayRedo.length = 0;
     }
     display.value = next;
     showingResult = result;
 }
 
-function undoDisplay() {
+function restoreDisplay(from, to, action) {
     copySequence++;
-    const previous = displayUndo.pop();
+    const previous = from.pop();
     if (!previous) {
-        resultStatus.textContent = "No display changes to undo.";
+        resultStatus.textContent = "No display changes to " + action + ".";
         display.focus();
         return;
     }
+    pushDisplay(to);
     display.value = previous.value;
     showingResult = previous.result;
     display.setSelectionRange?.(previous.start, previous.end);
-    resultStatus.textContent = "Display change undone.";
+    resultStatus.textContent = action === "undo" ? "Display change undone." : "Display change redone.";
     display.focus();
+}
+
+function undoDisplay() {
+    restoreDisplay(displayUndo, displayRedo, "undo");
+}
+
+function redoDisplay() {
+    restoreDisplay(displayRedo, displayUndo, "redo");
 }
 const HISTORY_LIMIT = 8;
 const MAX_EXPRESSION_LENGTH = 1000;
@@ -397,7 +416,7 @@ function calculate() {
         resultStatus.textContent = "Result: " + display.value;
     } catch {
         // Keep the expression so a typo can be corrected with DEL or by appending.
-        showingResult = false;
+        setDisplay(display.value, false);
         resultStatus.textContent = "Error: check the expression. Edit or clear it.";
     }
 }
@@ -405,10 +424,19 @@ function calculate() {
 document.addEventListener("keydown", (event) => {
     if (event.defaultPrevented || event.altKey || event.isComposing) return;
     const { key } = event;
-    if ((event.ctrlKey || event.metaKey) && !event.shiftKey && key.toLowerCase() === "z" && event.target === display) {
-        undoDisplay();
-        event.preventDefault();
-        return;
+    if ((event.ctrlKey || event.metaKey) && event.target === display) {
+        const shortcut = key.toLowerCase();
+        if (shortcut === "z") {
+            if (event.shiftKey) redoDisplay();
+            else undoDisplay();
+            event.preventDefault();
+            return;
+        }
+        if (event.ctrlKey && !event.metaKey && !event.shiftKey && shortcut === "y") {
+            redoDisplay();
+            event.preventDefault();
+            return;
+        }
     }
     if (event.ctrlKey || event.metaKey) return;
     // Let Enter activate a focused button instead of overriding its native behavior.
