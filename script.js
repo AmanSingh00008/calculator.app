@@ -1,9 +1,15 @@
 const display = document.getElementById("display");
 const resultStatus = document.getElementById("result-status");
+const memoryValue = document.getElementById("memory-value");
 
 let showingResult = false;
 let copySequence = 0;
 let memory = 0;
+
+function renderMemory() {
+    memoryValue.textContent = "Memory: " + memory;
+}
+renderMemory();
 // Display-only undo stays local to this tab and never rewrites saved history or memory.
 const DISPLAY_UNDO_LIMIT = 20;
 const displayUndo = [];
@@ -388,6 +394,7 @@ function changeMemory(direction) {
         const next = memory + direction * evaluateExpression(display.value);
         if (!Number.isFinite(next)) throw new Error("Non-finite memory");
         memory = next;
+        renderMemory();
         resultStatus.textContent = "Memory: " + memory;
     } catch {
         resultStatus.textContent = "Memory unchanged: check the expression.";
@@ -403,6 +410,7 @@ function recallMemory() {
 function clearMemory() {
     copySequence++;
     memory = 0;
+    renderMemory();
     resultStatus.textContent = "Memory cleared.";
 }
 

@@ -14,7 +14,8 @@ function calculator(storage, clipboard) {
     };
     const resultStatus = { textContent: "" };
     const historyStatus = { textContent: "" };
-    const nodes = new Map([["display", display], ["result-status", resultStatus], ["history-status", historyStatus]]);
+    const memoryValue = { textContent: "" };
+    const nodes = new Map([["display", display], ["result-status", resultStatus], ["history-status", historyStatus], ["memory-value", memoryValue]]);
     const makeNode = () => ({
         nodes: [], textContent: "",
         get children() { return this.nodes; },
@@ -44,7 +45,7 @@ function calculator(storage, clipboard) {
         },
     });
     vm.runInContext(source, context);
-    return { context, display, listeners, resultStatus, historyStatus, history, historyCopy, focused: () => focused };
+    return { context, display, listeners, resultStatus, historyStatus, history, historyCopy, memoryValue, focused: () => focused };
 }
 
 test("respects precedence and left-to-right evaluation", () => {
@@ -581,4 +582,29 @@ test("Ctrl+Y redoes display edits and non-edits preserve the remaining redo stac
     assert.equal(prevented,true);assert.equal(ui.display.value,"12");
     ui.context.redoDisplay();assert.equal(ui.display.value,"123");
     ui.context.redoDisplay();assert.equal(ui.resultStatus.textContent,"No display changes to redo.");
+});
+
+
+test("keeps the stored memory visible throughout unrelated display and history actions", () => {
+    const { context, display, memoryValue } = calculator();
+    assert.equal(memoryValue.textContent, "Memory: 0");
+    display.value = "7*3";
+    context.changeMemory(1);
+    assert.equal(memoryValue.textContent, "Memory: 21");
+    context.clearDisplay();
+    context.append("5");
+    assert.equal(memoryValue.textContent, "Memory: 21");
+    context.changeMemory(-1);
+    assert.equal(memoryValue.textContent, "Memory: 16");
+    display.value = "2/0";
+    context.changeMemory(1);
+    assert.equal(memoryValue.textContent, "Memory: 16");
+    context.clearHistory();
+    context.undoDisplay();
+    context.recallMemory();
+    assert.equal(display.value, "16");
+    assert.equal(memoryValue.textContent, "Memory: 16");
+    context.clearMemory();
+    assert.equal(display.value, "16");
+    assert.equal(memoryValue.textContent, "Memory: 0");
 });

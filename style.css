@@ -103,3 +103,10 @@ button:focus-visible,
     color: #fff;
     overflow-wrap: anywhere;
 }
+
+#memory-value {
+    margin: 0 0 12px;
+    color: #fff;
+    font-size: .85rem;
+    overflow-wrap: anywhere;
+}
